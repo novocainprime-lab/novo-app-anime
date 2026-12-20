@@ -402,19 +402,21 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="app.js"></script>
 
+
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("./sw.js")
       .then(registration => {
-        console.log("NOVOCAIN update system active!");
+        alert("NOVOCAIN update system active!");
       })
       .catch(error => {
-        console.error("Service Worker failed:", error);
+        alert("Service Worker failed: " + error.message);
       });
   });
 }
 </script>
+
 
 </body>
 </html>
