@@ -19,273 +19,363 @@
 <section class="welcome">
   <p class="eyebrow">WELCOME TO YOUR UNIVERSE</p>
   <h1>Anime lives <span>here.</span></h1>
-  <p class="welcome-text">
-    Discover your next favourite story.
-  </p>
+  <p class="welcome-text">Discover your next favourite story.</p>
 </section>
 
 <section class="search-area">
-  <input
-    type="search"
-    id="searchInput"
-    placeholder="Search your favourite anime..."
-  >
+  <input type="search" id="searchInput"
+    placeholder="Search your favourite anime...">
 </section>
 
 <main>
-  <section class="section">
+
+
+<!-- DISCOVER ANIME -->
+<section class="section">
+  <div class="section-heading">
+    <h2>Discover Anime</h2>
+    <span>EXPLORE</span>
+  </div>
+
+  <div class="categories">
+    <button class="category active">All</button>
+    <button class="category">Action</button>
+    <button class="category">Adventure</button>
+    <button class="category">Fantasy</button>
+  </div>
+
+  <div id="animeGrid" class="anime-grid">
+    <p class="loading">Loading anime universe...</p>
+  </div>
+
+  <!-- GUEST ACCESS PROMPT -->
+  <div id="guestAccessPrompt" style="display:none;">
+    <h3>Enjoying NOVOCAIN?</h3>
+    <p>
+      You're viewing our 15-anime preview.
+      Create a free account to unlock the full anime collection.
+    </p>
+
+    <button id="guestRegisterBtn" type="button">
+      Create Account
+    </button>
+
+    <button id="guestLoginBtn" type="button">
+      Already have an account? Sign In
+    </button>
+  </div>
+</section>
+
+
+  <!-- ANIME DETAILS MODAL -->
+  <div id="animeModal" class="modal">
+    <div class="modal-content">
+
+      <button id="closeModal" class="close-modal">×</button>
+
+      <img id="modalImage" src="" alt="Anime cover">
+
+      <div class="modal-info">
+        <h2 id="modalTitle">Anime title</h2>
+        <p id="modalDescription">Anime description</p>
+
+        <div id="modalGenres"></div>
+        <p id="modalYear"></p>
+        <p id="modalEpisodes"></p>
+
+        <!-- EPISODES -->
+        <div id="episodeList">
+          <p>Episodes will appear here.</p>
+        </div>
+
+        <!-- VIDEO PLAYER -->
+        <div id="videoPlayerContainer" style="display:none;">
+          <h3 id="nowPlayingTitle">Now Playing</h3>
+
+          <video
+            id="novocainPlayer"
+            controls
+            playsinline
+            preload="metadata"
+            style="width:100%; border-radius:12px; background:#000;"
+          >
+            Your browser does not support video playback.
+          </video>
+
+          <button id="closeVideoPlayer" type="button">
+            ✕ Close Player
+          </button>
+        </div>
+
+        <!-- ADMIN EPISODE MANAGER -->
+        <div id="adminEpisodeManager" style="display:none;">
+
+          <h3>Admin Episode Manager</h3>
+
+          <div id="autoDiscovery">
+            <h3>Find Animation Automatically</h3>
+
+            <input
+              type="search"
+              id="archiveSearch"
+              placeholder="Search animation title..."
+            >
+
+            <button type="button" id="searchArchiveButton">
+              🔎 Search Internet Archive
+            </button>
+
+            <p id="archiveSearchMessage"></p>
+            <div id="archiveResults"></div>
+          </div>
+
+          <input id="episodeAnimeId" type="number"
+            placeholder="Anime ID (AniList)">
+
+          <input id="episodeNumber" type="number"
+            placeholder="Episode number">
+
+          <input id="episodeTitle" type="text"
+            placeholder="Episode title">
+
+          <input id="episodeWatchUrl" type="url"
+            placeholder="Authorised watch URL">
+
+          <input id="episodeDownloadUrl" type="url"
+            placeholder="Authorised download URL">
+
+          <button id="addEpisodeButton" type="button">
+            Add Episode
+          </button>
+
+          <p id="adminEpisodeMessage"></p>
+
+        </div>
+
+        <button id="addToList">♡ Add to My List</button>
+
+        <div class="anime-actions">
+          <button id="watchAnime">▶ Watch Anime</button>
+          <button id="downloadAnime">⬇ Download Anime</button>
+        </div>
+
+        <p id="videoMessage"></p>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- MY LIST PAGE -->
+  <section id="myListPage" class="section" style="display:none;">
+
     <div class="section-heading">
-      <h2>Discover Anime</h2>
-      <span>EXPLORE</span>
+      <h2>My List ❤️</h2>
+      <span>YOUR COLLECTION</span>
     </div>
 
-    <div class="categories">
-      <button class="category active">All</button>
-      <button class="category">Action</button>
-      <button class="category">Adventure</button>
-      <button class="category">Fantasy</button>
-    </div>
+    <div id="myListGrid" class="anime-grid"></div>
 
-    <div id="animeGrid" class="anime-grid">
-      <p class="loading">Loading anime universe...</p>
-    </div>
+    <p id="emptyList" class="loading">
+      Your list is empty. Add some anime!
+    </p>
+
   </section>
-  
 
-<!-- Anime Details Modal -->
-<div id="animeModal" class="modal">
-  <div class="modal-content">
-    <button id="closeModal" class="close-modal">×</button>
+  <!-- PROFILE PAGE -->
+  <section id="profilePage" class="section" style="display:none;">
 
-    <img id="modalImage" src="" alt="Anime cover">
+    <div class="section-heading">
+      <h2>My Profile</h2>
+      <span>NOVOCAIN ACCOUNT</span>
+    </div>
 
-    <div class="modal-info">
-      <h2 id="modalTitle">Anime title</h2>
+    <div class="profile-card">
 
-      <p id="modalDescription">Anime description</p>
+      <div class="profile-avatar">♙</div>
 
-      <div id="modalGenres"></div>
-   <p id="modalYear"></p>
-<p id="modalEpisodes"></p>
+      <h2>Welcome to NOVOCAIN</h2>
 
-<!-- Individual Anime Episodes -->
-<div id="episodeList">
-  <p>Episodes will appear here.</p>
+      <p>Your anime world, all in one place.</p>
+
+      <button id="loginButton">Sign In</button>
+
+      <button id="registerButton">Create Account</button>
+
+      <button id="logoutBtn" type="button" style="display:none;">
+        Log Out
+      </button>
+
+      <p id="profileMessage"></p>
+
+    </div>
+
+  </section>
+
+  <!-- ADMIN DASHBOARD PAGE -->
+  <section id="adminPage" class="section" style="display:none;">
+
+    <div class="section-heading">
+      <h2>NOVOCAIN Admin Dashboard</h2>
+      <span>ADMINISTRATION</span>
+    </div>
+
+    <div class="profile-card">
+
+      <h3>Welcome, Administrator</h3>
+
+      <div id="adminStats">
+  <h3>User Statistics</h3>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <h2 id="totalUsers">0</h2>
+      <p>Total Users</p>
+    </div>
+
+    <div class="stat-card">
+      <h2 id="verifiedUsers">0</h2>
+      <p>Verified Users</p>
+    </div>
+
+    <div class="stat-card">
+      <h2 id="unverifiedUsers">0</h2>
+      <p>Unverified Users</p>
+    </div>
+
+    <div class="stat-card">
+      <h2 id="newUsers">0</h2>
+      <p>New Users (7 days)</p>
+    </div>
+  </div>
 </div>
+<input
+  type="search"
+  id="adminUserSearch"
+  placeholder="Search users by email..."
+>
+      <div id="adminUsers">
 
-<!-- NOVOCAIN VIDEO PLAYER -->
-<div id="videoPlayerContainer" style="display:none;">
-  <h3 id="nowPlayingTitle">Now Playing</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Email</th>
+              <th>Joined</th>
+              <th>Verified</th>
+            </tr>
+          </thead>
 
-  <video
-    id="novocainPlayer"
-    controls
-    playsinline
-    preload="metadata"
-    style="width:100%; border-radius:12px; background:#000;"
-  >
-    Your browser does not support video playback.
-  </video>
+          <tbody id="adminUsersList"></tbody>
+        </table>
 
-  <button id="closeVideoPlayer" type="button">
-    ✕ Close Player
-  </button>
-</div>
-
-<!-- NOVOCAIN ADMIN EPISODE MANAGER -->
-<div id="adminEpisodeManager" style="display: none;">
-  <h3>Admin Episode Manager</h3>
-  
-<!-- AUTO DISCOVERY -->
-<div id="autoDiscovery">
-  <h3>Find Animation Automatically</h3>
-
-  <input
-    type="search"
-    id="archiveSearch"
-    placeholder="Search animation title..."
-  >
-
-  <button type="button" id="searchArchiveButton">
-    🔎 Search Internet Archive
-  </button>
-
-  <p id="archiveSearchMessage"></p>
-
-  <div id="archiveResults"></div>
-</div>
-
-
-  <input id="episodeAnimeId" type="number"
-    placeholder="Anime ID (AniList)">
-
-  <input id="episodeNumber" type="number"
-    placeholder="Episode number">
-
-  <input id="episodeTitle" type="text"
-    placeholder="Episode title">
-
-  <input id="episodeWatchUrl" type="url"
-    placeholder="Authorised watch URL">
-
-  <input id="episodeDownloadUrl" type="url"
-    placeholder="Authorised download URL">
-
-  <button id="addEpisodeButton" type="button">
-    Add Episode
-  </button>
-
-  <p id="adminEpisodeMessage"></p>
-</div>
-
-      <button id="addToList">♡ Add to My List</button>
-
-      <div class="anime-actions">
-        <button id="watchAnime">▶ Watch Anime</button>
-        <button id="downloadAnime">⬇ Download Anime</button>
       </div>
 
-      <p id="videoMessage"></p>
-      
+      <p id="adminMessage"></p>
+
+      <button id="backFromAdmin" type="button">
+        Back to Home
+      </button>
+
     </div>
-  </div>
-  
-</div>
 
+  </section>
 
-<!-- MY LIST PAGE -->
-<section id="myListPage" class="section" style="display: none;">
-  <div class="section-heading">
-    <h2>My List ❤️</h2>
-    <span>YOUR COLLECTION</span>
-  </div>
+  <!-- SIGN IN PAGE -->
+  <section id="loginPage" class="section" style="display:none;">
 
-  <div id="myListGrid" class="anime-grid"></div>
+    <div class="section-heading">
+      <h2>Welcome Back</h2>
+      <span>NOVOCAIN SIGN IN</span>
+    </div>
 
-  <p id="emptyList" class="loading">
-    Your list is empty. Add some anime!
-  </p>
-</section>
+    <div class="profile-card">
 
-<!-- PROFILE PAGE -->
-<section id="profilePage" class="section" style="display: none;">
+      <h2>Sign In</h2>
 
-  <div class="section-heading">
-    <h2>My Profile</h2>
-    <span>NOVOCAIN ACCOUNT</span>
-  </div>
+      <form id="loginForm">
 
-  <div class="profile-card">
+        <input
+          type="email"
+          id="loginEmail"
+          placeholder="Email address"
+          required
+        >
 
-    <div class="profile-avatar">♙</div>
+        <input
+          type="password"
+          id="loginPassword"
+          placeholder="Password"
+          required
+        >
 
-    <h2>Welcome to NOVOCAIN</h2>
+        <button type="submit">Sign In</button>
 
-    <p>Your anime world, all in one place.</p>
+      </form>
 
-    <button id="loginButton">Sign In</button>
+      <button id="backToProfile">Back to Profile</button>
 
-    <button id="registerButton">Create Account</button>
+    </div>
 
-  </div>
+  </section>
 
-</section>
+  <!-- CREATE ACCOUNT PAGE -->
+  <section id="registerPage" class="section" style="display:none;">
 
-<!-- SIGN IN PAGE -->
-<section id="loginPage" class="section" style="display: none;">
+    <div class="section-heading">
+      <h2>Join NOVOCAIN</h2>
+      <span>CREATE YOUR ACCOUNT</span>
+    </div>
 
-  <div class="section-heading">
-    <h2>Welcome Back</h2>
-    <span>NOVOCAIN SIGN IN</span>
-  </div>
+    <div class="profile-card">
 
-  <div class="profile-card">
+      <h2>Create Account</h2>
 
-    <h2>Sign In</h2>
+      <form id="registerForm">
 
-    <form id="loginForm">
+        <input
+          type="text"
+          id="registerName"
+          placeholder="Your username"
+          required
+        >
 
-      <input
-        type="email"
-        id="loginEmail"
-        placeholder="Email address"
-        required
-      >
+        <input
+          type="email"
+          id="registerEmail"
+          placeholder="Email address"
+          required
+        >
 
-      <input
-        type="password"
-        id="loginPassword"
-        placeholder="Password"
-        required
-      >
+        <input
+          type="password"
+          id="registerPassword"
+          placeholder="Create password"
+          minlength="8"
+          required
+        >
 
-      <button type="submit">Sign In</button>
+        <input
+          type="password"
+          id="confirmPassword"
+          placeholder="Confirm password"
+          minlength="8"
+          required
+        >
 
-    </form>
+        <button type="submit">Create Account</button>
 
-    <button id="backToProfile">Back to Profile</button>
+      </form>
 
-  </div>
+      <button id="backFromRegister">Back to Profile</button>
 
-</section>
+    </div>
 
-<!-- CREATE ACCOUNT PAGE -->
-<section id="registerPage" class="section" style="display: none;">
-
-  <div class="section-heading">
-    <h2>Join NOVOCAIN</h2>
-    <span>CREATE YOUR ACCOUNT</span>
-  </div>
-
-  <div class="profile-card">
-
-    <h2>Create Account</h2>
-
-    <form id="registerForm">
-
-      <input
-        type="text"
-        id="registerName"
-        placeholder="Your username"
-        required
-      >
-
-      <input
-        type="email"
-        id="registerEmail"
-        placeholder="Email address"
-        required
-      >
-
-      <input
-        type="password"
-        id="registerPassword"
-        placeholder="Create password"
-        minlength="8"
-        required
-      >
-
-      <input
-        type="password"
-        id="confirmPassword"
-        placeholder="Confirm password"
-        minlength="8"
-        required
-      >
-
-      <button type="submit">Create Account</button>
-
-    </form>
-
-    <button id="backFromRegister">Back to Profile</button>
-
-  </div>
-
-</section>
+  </section>
 
 </main>
 
+<!-- BOTTOM NAVIGATION -->
 <nav class="bottom-nav">
+
   <button class="nav-item active" id="homeNav">
     ⌂<small>Home</small>
   </button>
@@ -301,9 +391,16 @@
   <button class="nav-item" id="profileNav">
     ♙<small>Profile</small>
   </button>
+
+  <button class="nav-item" id="adminNavBtn" type="button"
+    style="display:none;">
+    ⚙<small>Admin</small>
+  </button>
+
 </nav>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="app.js"></script>
+
 </body>
 </html>
