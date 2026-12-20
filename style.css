@@ -1,0 +1,671 @@
+
+:root {
+  --orange: #ff922e;
+  --blue: #39bdf5;
+  --background: #ffffff;
+  --surface: #f3f6fa;
+  --text: #17202d;
+  --muted: #778395;
+  --border: #e5eaf0;
+}
+
+body.dark {
+  --background: #101722;
+  --surface: #1b2736;
+  --text: #ffffff;
+  --muted: #a5b1c0;
+  --border: #2b394a;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  background: var(--background);
+  color: var(--text);
+  font-family: Arial, sans-serif;
+  transition: background .25s, color .25s;
+  padding-bottom: 85px;
+}
+
+button {
+  cursor: pointer;
+  border: none;
+  font-family: inherit;
+}
+
+.topbar {
+  height: 65px;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: var(--orange);
+}
+
+.brand span {
+  color: var(--blue);
+}
+
+.theme-btn {
+  background: var(--surface);
+  border-radius: 50%;
+  width: 42px;
+  height: 42px;
+  font-size: 20px;
+}
+
+.welcome {
+  padding: 35px 22px 25px;
+  background: linear-gradient(120deg, #fff1df, #e5f7ff);
+}
+
+body.dark .welcome {
+  background: linear-gradient(120deg, #30251d, #142c3c);
+}
+
+.eyebrow {
+  color: var(--orange);
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: 2px;
+  margin-bottom: 13px;
+}
+
+.welcome h1 {
+  font-size: 35px;
+  margin-bottom: 10px;
+}
+
+.welcome h1 span {
+  color: var(--blue);
+}
+
+.welcome-text {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.search-area {
+  padding: 20px;
+}
+
+.search-area input {
+  width: 100%;
+  padding: 15px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  outline: none;
+  font-size: 14px;
+}
+
+.search-area input:focus {
+  border-color: var(--blue);
+}
+
+main {
+  padding: 10px 20px;
+}
+
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 18px;
+}
+
+.section-heading h2 {
+  font-size: 19px;
+}
+
+.section-heading span {
+  color: var(--orange);
+  font-size: 10px;
+  font-weight: bold;
+}
+
+.categories {
+  display: flex;
+  gap: 9px;
+  overflow-x: auto;
+  padding-bottom: 18px;
+}
+
+.category {
+  padding: 9px 16px;
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.category.active {
+  background: var(--orange);
+  color: white;
+}
+
+.anime-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.anime-card {
+  overflow: hidden;
+  border-radius: 11px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.anime-card img {
+  width: 100%;
+  height: 210px;
+  object-fit: cover;
+  display: block;
+  background: var(--surface);
+}
+
+.anime-info {
+  padding: 11px;
+}
+
+.anime-info h3 {
+  font-size: 13px;
+  margin-bottom: 7px;
+}
+
+.anime-info p {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.loading {
+  color: var(--muted);
+  font-size: 13px;
+  grid-column: 1 / -1;
+}
+
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 70px;
+  background: var(--background);
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  z-index: 10;
+}
+
+.nav-item {
+  background: none;
+  color: var(--muted);
+  font-size: 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.nav-item small {
+  font-size: 10px;
+}
+
+.nav-item.active {
+  color: var(--orange);
+}
+
+@media (min-width: 700px) {
+  .anime-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  main, .search-area {
+    max-width: 1000px;
+    margin: auto;
+  }
+  
+}
+
+/* ANIME DETAILS MODAL */
+
+.modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.75);
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.modal.show {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-content {
+  position: relative;
+  width: 100%;
+  max-width: 650px;
+  background: #ffffff;
+  color: #222222;
+  border-radius: 18px;
+  overflow: hidden;
+  margin: auto;
+}
+
+.dark .modal-content {
+  background: #1c1c27;
+  color: #ffffff;
+}
+
+.modal-content > img {
+  width: 100%;
+  max-height: 280px;
+  object-fit: cover;
+}
+
+.modal-info {
+  padding: 20px;
+}
+
+.modal-info h2 {
+  margin-top: 0;
+  color: #ff922e;
+}
+
+.modal-info p {
+  line-height: 1.6;
+}
+
+.close-modal {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  width: 38px;
+  height: 38px;
+  border: none;
+  border-radius: 50%;
+  background: #ff922e;
+  color: white;
+  font-size: 25px;
+  cursor: pointer;
+}
+
+#modalGenres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.genre-tag {
+  background: #39bdf5;
+  color: #ffffff;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+}
+
+#addToList {
+  background: #ff922e;
+  color: white;
+  border: none;
+  border-radius: 10px;
+  padding: 12px 18px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+
+/* NOVOCAIN PROFILE */
+
+.profile-card {
+  max-width: 500px;
+  margin: 25px auto;
+  padding: 30px 20px;
+  text-align: center;
+  border-radius: 20px;
+  background: var(--card-bg, #ffffff);
+  box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+}
+
+.profile-avatar {
+  width: 90px;
+  height: 90px;
+  margin: 0 auto 18px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 42px;
+  color: white;
+  background: linear-gradient(135deg, #ff922e, #38bdf8);
+}
+
+.profile-card p {
+  opacity: 0.7;
+  margin-bottom: 25px;
+}
+
+.profile-card button {
+  display: block;
+  width: 100%;
+  max-width: 260px;
+  margin: 12px auto;
+  padding: 13px;
+  border: none;
+  border-radius: 12px;
+  background: #ff922e;
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.profile-card button:last-child {
+  background: #38bdf8;
+}
+
+/* NOVOCAIN FORM DESIGN */
+
+.profile-card form {
+  width: 100%;
+  max-width: 340px;
+  margin: 25px auto;
+}
+
+.profile-card input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 15px 16px;
+  margin: 15px 0;
+  border: 1.5px solid #dce3eb;
+  border-radius: 12px;
+  background: #f8fafc;
+  color: #222;
+  font-size: 15px;
+  outline: none;
+  transition: 0.25s ease;
+}
+
+.profile-card input:focus {
+  border-color: #ff922e;
+  background: white;
+  box-shadow: 0 0 0 3px rgba(255, 146, 46, 0.15);
+}
+
+.profile-card input::placeholder {
+  color: #9299a5;
+}
+
+body.dark .profile-card input {
+  background: #202331;
+  color: white;
+  border-color: #41475a;
+}
+
+body.dark .profile-card input:focus {
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
+}
+
+/* NOVOCAIN Episode List */
+#episodeList {
+  margin-top: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+#episodeList h3 {
+  color: #ff7a18;
+  margin-bottom: 8px;
+  font-size: 20px;
+}
+
+.episode-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 14px;
+  background: #f1f5f9;
+  border-radius: 12px;
+  border: 1px solid #dbeafe;
+}
+
+.episode-item p {
+  flex: 1;
+  min-width: 130px;
+  margin: 0;
+  font-weight: 600;
+  color: #172033;
+}
+
+.episode-item button {
+  border: none;
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.episode-item button:first-of-type {
+  background: #ff7a18;
+  color: white;
+}
+
+.episode-item button:last-of-type {
+  background: #38bdf8;
+  color: #082f49;
+}
+
+.episode-item button:hover {
+  transform: translateY(-2px);
+  opacity: 0.85;
+}
+
+/* Main Watch and Download buttons */
+.anime-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+
+.anime-actions button {
+  flex: 1;
+  min-width: 130px;
+  padding: 13px 18px;
+  border: none;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+#watchAnime {
+  background: #ff7a18;
+  color: white;
+}
+
+#downloadAnime {
+  background: #38bdf8;
+  color: #082f49;
+}
+
+.anime-actions button:hover {
+  transform: translateY(-2px);
+  filter: brightness(0.95);
+}
+
+/* Mobile layout */
+@media (max-width: 480px) {
+  .episode-item {
+    align-items: stretch;
+  }
+
+  .episode-item button {
+    flex: 1;
+  }
+}
+
+/* =================================
+   NOVOCAIN ADMIN EPISODE MANAGER
+================================= */
+
+#adminEpisodeManager {
+  display: none;
+  margin-top: 25px;
+  padding: 20px;
+  background: #f8fafc;
+  border: 2px solid #38bdf8;
+  border-radius: 16px;
+  box-shadow: 0 5px 18px rgba(0, 0, 0, 0.08);
+}
+
+#adminEpisodeManager h3 {
+  color: #ff7a18;
+  font-size: 20px;
+  margin-bottom: 18px;
+}
+
+#adminEpisodeManager input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 12px;
+  padding: 13px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #172033;
+  font-size: 14px;
+  outline: none;
+  transition: 0.2s ease;
+}
+
+#adminEpisodeManager input:focus {
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
+}
+
+#addEpisodeButton {
+  width: 100%;
+  padding: 13px;
+  border: none;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #ff7a18, #38bdf8);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+#addEpisodeButton:hover {
+  transform: translateY(-2px);
+  opacity: 0.9;
+}
+
+#addEpisodeButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+#adminEpisodeMessage {
+  margin-top: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #0284c7;
+  overflow-wrap: anywhere;
+}
+
+/* Dark theme */
+body.dark #adminEpisodeManager {
+  background: #171923;
+  border-color: #38bdf8;
+}
+
+body.dark #adminEpisodeManager input {
+  background: #242938;
+  color: #ffffff;
+  border-color: #3b4558;
+}
+
+body.dark #adminEpisodeManager input::placeholder {
+  color: #aab4c5;
+}
+
+/* NOVOCAIN AUTO-DISCOVERY */
+
+#autoDiscovery {
+  margin: 20px 0;
+}
+
+#searchArchiveButton {
+  width: 100%;
+  padding: 13px;
+  border: none;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #ff7a18, #38bdf8);
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+#searchArchiveButton:disabled {
+  opacity: 0.6;
+}
+
+.archive-result {
+  margin-top: 15px;
+  padding: 15px;
+  border: 1px solid #38bdf8;
+  border-radius: 12px;
+  background: #f1f5f9;
+  overflow-wrap: anywhere;
+}
+
+.archive-result h4 {
+  color: #ff7a18;
+  margin-bottom: 10px;
+}
+
+.archive-result p {
+  margin: 8px 0;
+  font-size: 13px;
+}
+
+.archive-result a {
+  display: block;
+  margin-top: 10px;
+  color: #0284c7;
+  overflow-wrap: anywhere;
+}
+
+body.dark .archive-result {
+  background: #171923;
+  color: white;
+}
