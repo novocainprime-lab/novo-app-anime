@@ -1191,3 +1191,255 @@ button {
     scroll-behavior: auto !important;
   }
 }
+
+/* =========================================
+   NOVOCAIN — PINNED ANIME DESIGN
+========================================= */
+
+:root {
+  --novo-orange: #ff8a24;
+  --novo-blue: #38bdf8;
+  --novo-dark: #10131c;
+}
+
+/* Pinned section */
+#pinnedSection {
+  position: relative;
+  margin: 30px 0;
+  padding: 22px 16px;
+  border-radius: 22px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at top right,
+      rgba(56, 189, 248, 0.15), transparent 45%),
+    linear-gradient(135deg,
+      rgba(255, 138, 36, 0.12),
+      rgba(56, 189, 248, 0.08));
+  border: 1px solid rgba(56, 189, 248, 0.2);
+  animation: pinnedReveal 0.8s ease both;
+}
+
+/* Decorative glow */
+#pinnedSection::before {
+  content: "";
+  position: absolute;
+  width: 170px;
+  height: 170px;
+  right: -65px;
+  top: -80px;
+  border-radius: 50%;
+  background: var(--novo-blue);
+  filter: blur(80px);
+  opacity: 0.18;
+  pointer-events: none;
+}
+
+#pinnedSection .section-heading {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+#pinnedSection .section-heading h2 {
+  font-size: 21px;
+  font-weight: 800;
+  background: linear-gradient(
+    90deg,
+    var(--novo-orange),
+    var(--novo-blue)
+  );
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+#pinnedSection .section-heading span {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--novo-blue);
+  font-weight: 800;
+  padding: 7px 11px;
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  border-radius: 30px;
+  background: rgba(56, 189, 248, 0.08);
+}
+
+/* Pinned anime cards */
+#pinnedAnimeGrid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+#pinnedAnimeGrid .anime-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #171c29;
+  border: 1px solid rgba(255,255,255,0.08);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+  animation: cardAppear 0.65s ease both;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+#pinnedAnimeGrid .anime-card:nth-child(2) {
+  animation-delay: 0.12s;
+}
+
+#pinnedAnimeGrid .anime-card:nth-child(3) {
+  animation-delay: 0.24s;
+}
+
+#pinnedAnimeGrid .anime-card:nth-child(4) {
+  animation-delay: 0.36s;
+}
+
+#pinnedAnimeGrid .anime-card:hover {
+  transform: translateY(-7px);
+  box-shadow: 0 12px 30px rgba(56,189,248,0.18);
+}
+
+#pinnedAnimeGrid .anime-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  transition: transform 0.5s ease;
+}
+
+#pinnedAnimeGrid .anime-card:hover img {
+  transform: scale(1.06);
+}
+
+#pinnedAnimeGrid .anime-info {
+  padding: 12px;
+}
+
+#pinnedAnimeGrid .anime-info h3 {
+  font-size: 14px;
+  line-height: 1.4;
+  color: white;
+}
+
+/* Unpin button */
+#pinnedAnimeGrid .anime-card > button {
+  margin: 0 10px 12px;
+  padding: 8px 13px;
+  border: 1px solid rgba(255,138,36,0.5);
+  border-radius: 20px;
+  background: rgba(255,138,36,0.12);
+  color: var(--novo-orange);
+  font-weight: 700;
+}
+
+/* =========================================
+   PIN TO HOME BUTTON
+========================================= */
+
+#animeGrid .anime-card > button {
+  position: relative;
+  display: block;
+  width: calc(100% - 20px);
+  margin: 0 10px 12px;
+  padding: 11px 8px;
+  overflow: hidden;
+  border: none;
+  border-radius: 12px;
+  color: #10131c;
+  background: linear-gradient(
+    110deg,
+    var(--novo-orange),
+    #ffc06b,
+    var(--novo-blue)
+  );
+  background-size: 200% 100%;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 15px rgba(255,138,36,0.2);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  animation: pinPulse 3s ease-in-out infinite;
+}
+
+#animeGrid .anime-card > button:hover {
+  transform: translateY(-3px) scale(1.02);
+  background-position: 100% 0;
+  box-shadow: 0 7px 20px rgba(56,189,248,0.35);
+}
+
+#animeGrid .anime-card > button:active {
+  transform: scale(0.95);
+}
+
+/* =========================================
+   KEYFRAME ANIMATIONS
+========================================= */
+
+@keyframes pinnedReveal {
+  from {
+    opacity: 0;
+    transform: translateY(25px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cardAppear {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes pinPulse {
+  0%, 100% {
+    box-shadow: 0 4px 15px rgba(255,138,36,0.18);
+  }
+  50% {
+    box-shadow: 0 4px 19px rgba(56,189,248,0.3);
+  }
+}
+
+/* Mobile adjustments */
+@media (max-width: 480px) {
+  #pinnedSection {
+    padding: 16px 12px;
+  }
+
+  #pinnedAnimeGrid {
+    gap: 10px;
+  }
+
+  #pinnedAnimeGrid .anime-info h3 {
+    font-size: 12px;
+  }
+
+  #animeGrid .anime-card > button {
+    font-size: 11px;
+    padding: 10px 5px;
+  }
+}
+
+/* Respect reduced-motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  #pinnedSection,
+  #pinnedAnimeGrid .anime-card,
+  #animeGrid .anime-card > button {
+    animation: none;
+  }
+
+  #pinnedAnimeGrid .anime-card,
+  #pinnedAnimeGrid .anime-card img {
+    transition: none;
+  }
+}

@@ -1,6 +1,6 @@
 
 // =============================================
-// NOVOCAIN - MAIN APPLICATION
+// NOVOCAIN - COMPLETE MAIN APPLICATION
 // =============================================
 
 // SUPABASE CONNECTION
@@ -12,10 +12,27 @@ const supabaseClient = window.supabase.createClient(
   SUPABASE_KEY
 );
 
+// API CONNECTIONS
 const API = "https://graphql.anilist.co";
+const TMDB_API = "https://api.themoviedb.org/3";
+const TMDB_API_KEY = "5af5ae6da10c3cff535fe12354b16cb8";
+
 const GUEST_LIMIT = 15;
 
 const get = id => document.getElementById(id);
+
+function listen(element, event, callback) {
+  if (element) element.addEventListener(event, callback);
+}
+
+function setText(id, value) {
+  const element = get(id);
+  if (element) element.textContent = value;
+}
+
+function setDisplay(element, value) {
+  if (element) element.style.display = value;
+}
 
 // =============================================
 // HTML ELEMENTS
@@ -30,7 +47,9 @@ const guestAccessPrompt = get("guestAccessPrompt");
 const guestRegisterBtn = get("guestRegisterBtn");
 const guestLoginBtn = get("guestLoginBtn");
 
-const homeSection = document.querySelector("main .section");
+const homeSections = Array.from(
+  document.querySelectorAll("main > .section")
+).slice(0, 2);
 
 const homeNav = get("homeNav");
 const exploreNav = get("exploreNav");
@@ -40,6 +59,7 @@ const profileNav = get("profileNav");
 const adminNavBtn = get("adminNavBtn");
 const adminPage = get("adminPage");
 const backFromAdmin = get("backFromAdmin");
+
 const userCount = get("userCount");
 const adminUsersList = get("adminUsersList");
 const totalUsers = get("totalUsers");
@@ -61,6 +81,7 @@ const loginButton = get("loginButton");
 const registerButton = get("registerButton");
 const logoutBtn = get("logoutBtn");
 const profileMessage = get("profileMessage");
+
 const backToProfile = get("backToProfile");
 const backFromRegister = get("backFromRegister");
 
@@ -84,10 +105,12 @@ const closeVideoPlayer = get("closeVideoPlayer");
 
 const adminEpisodeManager = get("adminEpisodeManager");
 const episodeAnimeId = get("episodeAnimeId");
-const episodeNumber = get("episodeNumber");
-const episodeTitle = get("episodeTitle");
+
+const episodeNumberInput = get("episodeNumber");
+const episodeTitleInput = get("episodeTitle");
 const episodeWatchUrl = get("episodeWatchUrl");
 const episodeDownloadUrl = get("episodeDownloadUrl");
+
 const addEpisodeButton = get("addEpisodeButton");
 const adminEpisodeMessage = get("adminEpisodeMessage");
 
@@ -102,10 +125,14 @@ const archiveResults = get("archiveResults");
 
 let animeList = [];
 let selectedAnime = null;
+let isAdmin = false;
 let activeCategory = "All";
 let adminUsersCache = [];
 let currentUser = null;
-let searchTimer;
+
+let searchTimer = null;
+let searchRequestNumber = 0;
+let archiveRequestNumber = 0;
 
 // =============================================
 // ACCOUNT ACCESS
@@ -116,24 +143,24 @@ function isLoggedIn() {
 }
 
 function updateGuestAccess() {
-  if (guestAccessPrompt) {
-    guestAccessPrompt.style.display =
-      isLoggedIn() ? "none" : "block";
+  const loggedIn = isLoggedIn();
+
+  setDisplay(guestAccessPrompt, loggedIn ? "none" : "block");
+  setDisplay(loginButton, loggedIn ? "none" : "block");
+  setDisplay(registerButton, loggedIn ? "none" : "block");
+  setDisplay(logoutBtn, loggedIn ? "block" : "none");
+
+  if (profileMessage) {
+    profileMessage.textContent = loggedIn
+      ? "Signed in as " + currentUser.email
+      : "You are currently signed out.";
   }
-
-  loginButton.style.display = isLoggedIn() ? "none" : "block";
-  registerButton.style.display = isLoggedIn() ? "none" : "block";
-  logoutBtn.style.display = isLoggedIn() ? "block" : "none";
-
-  profileMessage.textContent = currentUser
-    ? "Signed in as " + currentUser.email
-    : "You are currently signed out.";
 
   checkAdmin();
 }
 
-guestRegisterBtn.addEventListener("click", showRegister);
-guestLoginBtn.addEventListener("click", showLogin);
+listen(guestRegisterBtn, "click", showRegister);
+listen(guestLoginBtn, "click", showLogin);
 
 // =============================================
 // THEME SYSTEM
@@ -146,13 +173,15 @@ if (savedTheme === "dark") {
 }
 
 function updateThemeButton() {
+  if (!themeToggle) return;
+
   themeToggle.textContent =
     document.body.classList.contains("dark") ? "☀️" : "🌙";
 }
 
 updateThemeButton();
 
-themeToggle.addEventListener("click", () => {
+listen(themeToggle, "click", () => {
   document.body.classList.toggle("dark");
 
   const theme = document.body.classList.contains("dark")
@@ -215,45 +244,282 @@ function createAnimeQuery(search = "") {
 }
 
 // =============================================
-// LOAD ANIME
+// LOAD ANILIST ANIME
+// =============================================
+
+async function requestAniList(search = "") {
+  const response = await fetch(API, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Accept": "application/json"
+    },
+    body: JSON.stringify({
+      query: createAnimeQuery(search),
+      variables: search ? { search } : {}
+    })
+  });
+
+  if (!response.ok) {
+    throw new Error("AniList request failed.");
+  }
+
+  const result = await response.json();
+
+  if (result.errors) {
+    throw new Error("AniList returned an error.");
+  }
+
+  return (result.data?.Page?.media || []).map(item => ({
+    ...item,
+    source: "AniList"
+  }));
+}
+
+// =============================================
+// TMDB ANIMATION SEARCH
+// =============================================
+
+async function searchTMDB(searchTerm) {
+  if (!TMDB_API_KEY || TMDB_API_KEY === "YOUR_TMDB_API_KEY") {
+    console.warn("TMDB API key has not been configured.");
+    return [];
+  }
+
+  const url = new URL(`${TMDB_API}/search/multi`);
+
+  url.search = new URLSearchParams({
+    query: searchTerm,
+    include_adult: "false",
+    language: "en-US",
+    page: "1",
+    api_key: TMDB_API_KEY
+  });
+
+  const response = await fetch(url);
+
+  if (!response.ok) {
+    throw new Error("TMDB search failed.");
+  }
+
+  const result = await response.json();
+
+  return (result.results || [])
+    .filter(item =>
+      (item.media_type === "movie" ||
+       item.media_type === "tv") &&
+      (item.genre_ids || []).includes(16)
+    )
+    .map(item => ({
+      id: `tmdb-${item.media_type}-${item.id}`,
+      tmdbId: item.id,
+      mediaType: item.media_type,
+
+      title: {
+        english: item.title || item.name || "Unknown title",
+        romaji: item.title || item.name || ""
+      },
+
+      coverImage: {
+        large: item.poster_path
+          ? `https://image.tmdb.org/t/p/w500${item.poster_path}`
+          : ""
+      },
+
+      episodes: null,
+
+      averageScore: item.vote_average
+        ? Math.round(item.vote_average * 10)
+        : null,
+
+      description: item.overview || "",
+
+      genres: ["Animation"],
+
+      seasonYear: (
+        item.release_date ||
+        item.first_air_date ||
+        ""
+      ).slice(0, 4),
+
+      source: "TMDB"
+    }));
+}
+
+// =============================================
+// LOAD HOME ANIME
 // =============================================
 
 async function loadAnime() {
-  try {
+  const requestNumber = ++searchRequestNumber;
+
+  if (grid) {
     grid.innerHTML =
-      '<p class="loading">Loading anime universe...</p>';
+      '<p class="loading">Loading NOVOCAIN universe...</p>';
+  }
 
-    const response = await fetch(API, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Accept": "application/json"
-      },
-      body: JSON.stringify({ query: createAnimeQuery() })
-    });
+  try {
+    const results = await requestAniList();
 
-    if (!response.ok) throw new Error("Anime request failed.");
+    if (requestNumber !== searchRequestNumber) return;
 
-    const result = await response.json();
-
-    if (result.errors) throw new Error("AniList API error.");
-
-    animeList = result.data.Page.media || [];
+    animeList = results;
     filterAnime();
 
   } catch (error) {
-    grid.innerHTML =
-      '<p class="loading">Could not load anime. Check your internet.</p>';
+    if (grid) {
+      grid.innerHTML =
+        '<p class="loading">Could not load animation. Check your internet connection.</p>';
+    }
 
-    console.error(error);
+    console.error("Loading error:", error);
   }
 }
 
 // =============================================
-// DISPLAY ANIME
+// NOVOCAIN PINNED ANIME
+// =============================================
+
+const pinnedAnimeGrid = get("pinnedAnimeGrid");
+
+async function loadPinnedAnime() {
+  if (!pinnedAnimeGrid) return;
+
+  try {
+    const { data, error } = await supabaseClient
+      .from("pinned_anime")
+      .select("*")
+      .order("pinned_at", { ascending: false });
+
+    if (error) throw error;
+
+    pinnedAnimeGrid.replaceChildren();
+
+    if (!data || data.length === 0) {
+      pinnedAnimeGrid.innerHTML =
+        "<p>No featured anime yet.</p>";
+      return;
+    }
+
+    data.forEach(item => {
+      const card = document.createElement("article");
+      card.className = "anime-card";
+
+      const image = document.createElement("img");
+      image.src = item.poster_url ||
+        "https://placehold.co/300x450?text=NOVOCAIN";
+      image.alt = item.title;
+      image.loading = "lazy";
+
+      const info = document.createElement("div");
+      info.className = "anime-info";
+
+      const heading = document.createElement("h3");
+      heading.textContent = item.title;
+
+      info.appendChild(heading);
+      card.append(image, info);
+
+      if (isAdmin) {
+        const unpinButton = document.createElement("button");
+        unpinButton.type = "button";
+        unpinButton.textContent = "Unpin";
+
+        unpinButton.addEventListener("click", async event => {
+          event.stopPropagation();
+
+          if (!confirm("Remove this anime from Pinned Anime?")) return;
+
+          const { error } = await supabaseClient
+            .from("pinned_anime")
+            .delete()
+            .eq("id", item.id);
+
+          if (error) {
+            alert(error.message);
+            return;
+          }
+
+          loadPinnedAnime();
+        });
+
+        card.appendChild(unpinButton);
+      }
+
+      card.addEventListener("click", () => {
+        const anime = animeList.find(a =>
+          a.source === item.source &&
+          String(a.source === "TMDB" ? a.tmdbId : a.id) ===
+            String(item.external_id) &&
+          (a.source !== "TMDB" || a.mediaType === item.media_type)
+        );
+
+        if (anime) {
+          openAnimeDetails(anime);
+        } else {
+          alert("Search for this anime to open its details.");
+        }
+      });
+
+      pinnedAnimeGrid.appendChild(card);
+    });
+
+  } catch (error) {
+    console.error("Pinned anime error:", error);
+    pinnedAnimeGrid.innerHTML =
+      "<p>Could not load pinned anime.</p>";
+  }
+}
+
+async function pinAnime(anime, button) {
+  if (!await checkAdmin()) {
+    alert("Admin access required.");
+    return;
+  }
+
+  const source = anime.source || "AniList";
+  const externalId = source === "TMDB"
+    ? anime.tmdbId
+    : anime.id;
+
+  const mediaType = source === "TMDB"
+    ? anime.mediaType
+    : "anime";
+
+  const title =
+    anime.title?.english ||
+    anime.title?.romaji ||
+    "Untitled animation";
+
+  const { error } = await supabaseClient
+    .from("pinned_anime")
+    .upsert({
+      source,
+      external_id: Number(externalId),
+      media_type: mediaType,
+      title,
+      poster_url: anime.coverImage?.large || null
+    }, {
+      onConflict: "source,external_id,media_type"
+    });
+
+  if (error) {
+    alert("Could not pin anime: " + error.message);
+    return;
+  }
+
+  if (button) button.textContent = "✓ Pinned";
+
+  await loadPinnedAnime();
+}
+
+// =============================================
+// DISPLAY ANIMATION CARDS
 // =============================================
 
 function displayAnime(list) {
+  if (!grid) return;
+
   grid.innerHTML = "";
 
   const visibleAnime = isLoggedIn()
@@ -261,19 +527,31 @@ function displayAnime(list) {
     : list.slice(0, GUEST_LIMIT);
 
   if (!visibleAnime.length) {
-    grid.innerHTML = '<p class="loading">No anime found.</p>';
+    grid.innerHTML =
+      '<p class="loading">No animation found. Try another title.</p>';
   }
 
   visibleAnime.forEach(anime => {
-    const title = anime.title.english || anime.title.romaji;
+    const title =
+      anime.title?.english ||
+      anime.title?.romaji ||
+      "Untitled animation";
 
     const card = document.createElement("article");
     card.className = "anime-card";
 
     const image = document.createElement("img");
-    image.src = anime.coverImage.large;
+
+    image.src =
+      anime.coverImage?.large ||
+      "https://placehold.co/300x450?text=NOVOCAIN";
+
     image.alt = title;
     image.loading = "lazy";
+
+    image.onerror = () => {
+      image.src = "https://placehold.co/300x450?text=NOVOCAIN";
+    };
 
     const info = document.createElement("div");
     info.className = "anime-info";
@@ -282,15 +560,29 @@ function displayAnime(list) {
     heading.textContent = title;
 
     const details = document.createElement("p");
+
     details.textContent =
-      `${anime.episodes || "?"} episodes · ★ ${
+      `${anime.source || "AniList"} · ★ ${
         anime.averageScore
           ? (anime.averageScore / 10).toFixed(1)
           : "N/A"
       }`;
 
-    info.append(heading, details);
-    card.append(image, info);
+ info.append(heading, details);
+card.append(image, info);
+
+if (isAdmin) {
+  const pinButton = document.createElement("button");
+  pinButton.type = "button";
+  pinButton.textContent = "📌 Pin to Home";
+
+  pinButton.addEventListener("click", async event => {
+    event.stopPropagation();
+    await pinAnime(anime, pinButton);
+  });
+
+  card.appendChild(pinButton);
+}
 
     card.addEventListener("click", () => {
       openAnimeDetails(anime);
@@ -308,22 +600,33 @@ function displayAnime(list) {
 }
 
 // =============================================
-// SEARCH AND CATEGORIES
+// SEARCH AND FILTER
 // =============================================
 
 function filterAnime() {
+  if (!searchInput) {
+    displayAnime(animeList);
+    return;
+  }
+
   const search = searchInput.value.trim().toLowerCase();
 
   const filtered = animeList.filter(anime => {
     const title = (
-      anime.title.english || anime.title.romaji
+      anime.title?.english ||
+      anime.title?.romaji ||
+      ""
     ).toLowerCase();
 
     const matchesSearch = title.includes(search);
 
+    const genres = anime.genres || [];
+
     const matchesCategory =
       activeCategory === "All" ||
-      (anime.genres || []).includes(activeCategory);
+      genres.some(genre =>
+        genre.toLowerCase() === activeCategory.toLowerCase()
+      );
 
     return matchesSearch && matchesCategory;
   });
@@ -331,66 +634,15 @@ function filterAnime() {
   displayAnime(filtered);
 }
 
-// =============================================
-// ADVANCED ANIME SEARCH
-// =============================================
-
-searchInput.addEventListener("input", () => {
-  clearTimeout(searchTimer);
-
-  const searchTerm = searchInput.value.trim();
-
-  if (!searchTerm) {
-    loadAnime();
-    return;
-  }
-
-  searchTimer = setTimeout(() => {
-    searchAnime(searchTerm);
-  }, 500);
-});
-
-async function searchAnime(searchTerm) {
-  try {
-    grid.innerHTML =
-      '<p class="loading">Searching the anime universe...</p>';
-
-    const response = await fetch(API, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Accept": "application/json"
-      },
-      body: JSON.stringify({
-        query: createAnimeQuery(searchTerm),
-        variables: { search: searchTerm }
-      })
-    });
-
-    if (!response.ok) throw new Error("Search request failed.");
-
-    const result = await response.json();
-
-    if (result.errors) throw new Error("AniList search error.");
-
-    animeList = result.data.Page.media || [];
-    filterAnime();
-
-  } catch (error) {
-    grid.innerHTML =
-      '<p class="loading">Search failed. Please try again.</p>';
-
-    console.error(error);
-  }
-}
-
+// Category buttons
 categoryButtons.forEach(button => {
   button.addEventListener("click", () => {
-    categoryButtons.forEach(btn =>
-      btn.classList.remove("active")
+    categoryButtons.forEach(item =>
+      item.classList.remove("active")
     );
 
     button.classList.add("active");
+
     activeCategory = button.textContent.trim();
 
     filterAnime();
@@ -398,140 +650,413 @@ categoryButtons.forEach(button => {
 });
 
 // =============================================
-// ANIME DETAILS
+// COMBINED ANILIST + TMDB SEARCH
+// =============================================
+
+async function searchAnime(searchTerm) {
+  const requestNumber = ++searchRequestNumber;
+
+  if (grid) {
+    grid.innerHTML =
+      '<p class="loading">Searching the NOVOCAIN universe...</p>';
+  }
+
+  try {
+    const [aniListResults, tmdbResults] = await Promise.all([
+      requestAniList(searchTerm),
+      searchTMDB(searchTerm).catch(error => {
+        console.error("TMDB search error:", error);
+        return [];
+      })
+    ]);
+
+    if (requestNumber !== searchRequestNumber) return;
+
+    // Remove duplicate titles where possible.
+    const combined = [...aniListResults, ...tmdbResults];
+
+    const seen = new Set();
+
+    animeList = combined.filter(item => {
+      const title = (
+        item.title?.english ||
+        item.title?.romaji ||
+        ""
+      ).toLowerCase();
+
+      const key = title.trim();
+
+      if (!key || seen.has(key)) return false;
+
+      seen.add(key);
+      return true;
+    });
+
+    // Search should not be hidden by an old category selection.
+    activeCategory = "All";
+
+    categoryButtons.forEach(button => {
+      button.classList.toggle(
+        "active",
+        button.textContent.trim() === "All"
+      );
+    });
+
+    filterAnime();
+
+  } catch (error) {
+    if (requestNumber !== searchRequestNumber) return;
+
+    if (grid) {
+      grid.innerHTML =
+        '<p class="loading">Search failed. Please try again.</p>';
+    }
+
+    console.error("NOVOCAIN search error:", error);
+  }
+}
+
+listen(searchInput, "input", () => {
+  clearTimeout(searchTimer);
+
+  const term = searchInput.value.trim();
+
+  if (!term) {
+    loadAnime();
+    return;
+  }
+
+  searchTimer = setTimeout(() => {
+    searchAnime(term);
+  }, 500);
+});
+
+// =============================================
+// ANIMATION DETAILS
 // =============================================
 
 function openAnimeDetails(anime) {
+  if (!anime || !modal) return;
+
   selectedAnime = anime;
 
-  episodeAnimeId.value = anime.id;
+  if (episodeAnimeId) {
+    episodeAnimeId.value =
+      anime.source === "TMDB"
+        ? String(anime.tmdbId)
+        : String(anime.id);
+  }
 
-  get("modalImage").src = anime.coverImage.large;
-  get("modalTitle").textContent =
-    anime.title.english || anime.title.romaji;
+  const image = get("modalImage");
 
-  get("modalDescription").textContent =
-    anime.description
-      ? anime.description.replace(/<[^>]*>/g, "")
-      : "No description available.";
+  if (image) {
+    image.src = anime.coverImage?.large || "";
+  }
 
-  get("modalYear").textContent =
-    "Year: " + (anime.seasonYear || "Unknown");
+  setText(
+    "modalTitle",
+    anime.title?.english ||
+    anime.title?.romaji ||
+    "Unknown title"
+  );
 
-  get("modalEpisodes").textContent =
-    "Episodes: " + (anime.episodes || "Unknown");
+  setText(
+    "modalDescription",
+    anime.description || "No description available."
+  );
 
-  const genres = get("modalGenres");
-  genres.innerHTML = "";
+  setText(
+    "modalYear",
+    anime.seasonYear || "Year unknown"
+  );
 
-  (anime.genres || []).forEach(genre => {
-    const tag = document.createElement("span");
-    tag.className = "genre-tag";
-    tag.textContent = genre;
-    genres.appendChild(tag);
-  });
+  setText(
+    "modalEpisodes",
+    anime.source === "TMDB"
+      ? (
+          anime.mediaType === "tv"
+            ? "Animated TV Series"
+            : "Animated Movie"
+        )
+      : `Episodes: ${anime.episodes || "Unknown"}`
+  );
 
   updateListButton();
 
-  videoMessage.textContent = "";
   modal.classList.add("show");
 
-  loadEpisodes(anime.id);
+  if (episodeList) {
+    episodeList.innerHTML = "<p>Loading episodes...</p>";
+  }
+
+  loadEpisodes();
+}
+
+// =============================================
+// ADMIN VERIFICATION
+// =============================================
+
+async function checkAdmin() {
+  try {
+    const { data: { user }, error: userError } =
+      await supabaseClient.auth.getUser();
+
+    if (userError || !user) {
+   false;
+  setDisplay(adminEpisodeManager, "none");
+  setDisplay(adminNavBtn, "none");
+  await loadPinnedAnime();
+  return false;
+    }
+
+    const { data, error } =
+      await supabaseClient.rpc("is_novocain_admin");
+
+    if (error) throw error;
+
+const wasAdmin = isAdmin;
+isAdmin = data === true;
+
+await loadPinnedAnime();
+
+if (wasAdmin !== isAdmin) {
+  filterAnime();
+}
+
+setDisplay(
+  adminEpisodeManager,
+  isAdmin ? "block" : "none"
+);
+
+    return isAdmin;
+
+  } catch (error) {
+     false;
+
+    setDisplay(adminEpisodeManager, "none");
+    setDisplay(adminNavBtn, "none");
+
+    console.error("Admin verification failed:", error);
+
+    return false;
+  }
 }
 
 // =============================================
 // LOAD INDIVIDUAL EPISODES
 // =============================================
 
-async function loadEpisodes(animeId) {
-  episodeList.innerHTML = "<p>Loading episodes...</p>";
+async function loadEpisodes() {
+  if (!selectedAnime || !episodeList) return;
 
-  const { data, error } = await supabaseClient
-    .from("anime_episodes")
-    .select("*")
-    .eq("anime_id", animeId)
-    .order("episode_number");
+  const animeAtRequest = selectedAnime;
 
-  if (error) {
-    episodeList.innerHTML = "<p>Could not load episodes.</p>";
-    console.error(error);
-    return;
-  }
+  try {
+    const adminStatus = await checkAdmin();
 
-  if (!data || data.length === 0) {
-    episodeList.innerHTML = "<p>No episodes available yet.</p>";
-    return;
-  }
+    if (selectedAnime !== animeAtRequest) return;
 
-  episodeList.innerHTML = "<h3>Episodes</h3>";
+    const isTMDB = animeAtRequest.source === "TMDB";
 
-  const isAdmin = await checkAdmin();
+    let query = supabaseClient
+      .from("anime_episodes")
+      .select("*")
+      .eq("source", isTMDB ? "TMDB" : "AniList");
 
-  data.forEach(episode => {
-    const item = document.createElement("div");
-    item.className = "episode-item";
+    if (isTMDB) {
+      query = query
+        .eq("tmdb_id", animeAtRequest.tmdbId)
+        .eq("media_type", animeAtRequest.mediaType);
+    } else {
+      query = query.eq("anime_id", Number(animeAtRequest.id));
+    }
 
-    const title = document.createElement("p");
-    title.textContent =
-      `Episode ${episode.episode_number}: ${episode.episode_title || ""}`;
+    const { data: episodes, error } = await query
+      .order("episode_number", { ascending: true });
 
-    const watch = document.createElement("button");
-    watch.type = "button";
-    watch.textContent = "▶ Watch";
+    if (error) throw error;
 
-    watch.addEventListener("click", () => {
-      playEpisode(
-        episode.watch_url || episode.download_url,
-        `Episode ${episode.episode_number}: ${episode.episode_title || ""}`
-      );
+    if (selectedAnime !== animeAtRequest) return;
+
+    episodeList.innerHTML = "";
+
+    if (!episodes || episodes.length === 0) {
+      episodeList.innerHTML =
+        "<p>No episodes have been added yet.</p>";
+      return;
+    }
+
+    episodes.forEach(episode => {
+      const item = document.createElement("div");
+      item.className = "episode-item";
+
+      const title = document.createElement("h4");
+
+      title.textContent =
+        `Episode ${episode.episode_number}` +
+        (
+          episode.episode_title
+            ? " - " + episode.episode_title
+            : ""
+        );
+
+      item.appendChild(title);
+
+      if (episode.watch_url) {
+        const watchButton = document.createElement("button");
+
+        watchButton.type = "button";
+        watchButton.textContent = "▶ Watch";
+
+        watchButton.addEventListener("click", () => {
+          playEpisode(episode.watch_url, title.textContent);
+        });
+
+        item.appendChild(watchButton);
+      }
+
+      if (episode.download_url) {
+        const downloadLink = document.createElement("a");
+
+        downloadLink.href = episode.download_url;
+        downloadLink.textContent = "Download";
+        downloadLink.target = "_blank";
+        downloadLink.rel = "noopener noreferrer";
+
+        item.appendChild(downloadLink);
+      }
+
+      if (adminStatus) {
+        const deleteButton = document.createElement("button");
+
+        deleteButton.type = "button";
+        deleteButton.textContent = "Delete";
+
+        deleteButton.addEventListener("click", async () => {
+          if (!confirm("Delete this episode?")) return;
+
+          const { error: deleteError } = await supabaseClient
+            .from("anime_episodes")
+            .delete()
+            .eq("id", episode.id);
+
+          if (deleteError) {
+            alert(deleteError.message);
+            return;
+          }
+
+          loadEpisodes();
+        });
+
+        item.appendChild(deleteButton);
+      }
+
+      episodeList.appendChild(item);
     });
 
-    const download = document.createElement("button");
-    download.type = "button";
-    download.textContent = "⬇ Download";
+  } catch (error) {
+    console.error("Episode loading error:", error);
 
-    download.addEventListener("click", () => {
-      openEpisodeLink(episode.download_url, "download");
-    });
+    episodeList.innerHTML =
+      "<p>Could not load episodes. Please try again.</p>";
+  }
+}
 
-    item.append(title, watch, download);
+// =============================================
+// ADD EPISODE
+// =============================================
 
-    if (isAdmin) {
-      const deleteButton = document.createElement("button");
-      deleteButton.type = "button";
-      deleteButton.textContent = "🗑 Delete";
+async function addEpisode() {
+  try {
+    if (!await checkAdmin()) {
+      alert("Admin access required.");
+      return;
+    }
 
-      deleteButton.addEventListener("click", async () => {
-        if (!confirm(`Delete Episode ${episode.episode_number}?`)) return;
+    if (!selectedAnime) {
+      alert("Please select an animation first.");
+      return;
+    }
 
-        const { error } = await supabaseClient
-          .from("anime_episodes")
-          .delete()
-          .eq("id", episode.id);
+    const number = Number(episodeNumberInput?.value);
+    const title = episodeTitleInput?.value.trim() || "";
+    const watchUrl = episodeWatchUrl?.value.trim() || "";
+    const downloadUrl = episodeDownloadUrl?.value.trim() || "";
 
-        if (error) {
-          alert("Could not delete episode: " + error.message);
+    if (!Number.isInteger(number) || number < 1) {
+      alert("Enter a valid episode number.");
+      return;
+    }
+
+    if (!watchUrl && !downloadUrl) {
+      alert("Enter a watch or download URL.");
+      return;
+    }
+
+    for (const link of [watchUrl, downloadUrl]) {
+      if (link) {
+        let parsed;
+
+        try {
+          parsed = new URL(link);
+        } catch {
+          alert("One of the links is invalid.");
           return;
         }
 
-        alert("Episode deleted successfully!");
-        loadEpisodes(animeId);
-      });
-
-      item.appendChild(deleteButton);
+        if (parsed.protocol !== "https:") {
+          alert("Only HTTPS links are allowed.");
+          return;
+        }
+      }
     }
 
-    episodeList.appendChild(item);
-  });
+    const isTMDB = selectedAnime.source === "TMDB";
+
+    const episodeData = {
+      anime_id: isTMDB ? null : Number(selectedAnime.id),
+      source: isTMDB ? "TMDB" : "AniList",
+      tmdb_id: isTMDB ? selectedAnime.tmdbId : null,
+      media_type: isTMDB ? selectedAnime.mediaType : null,
+      episode_number: number,
+      episode_title: title || null,
+      watch_url: watchUrl || null,
+      download_url: downloadUrl || null
+    };
+
+    const { error } = await supabaseClient
+      .from("anime_episodes")
+      .insert(episodeData);
+
+    if (error) throw error;
+
+    alert("Episode added successfully!");
+
+    if (episodeNumberInput) episodeNumberInput.value = "";
+    if (episodeTitleInput) episodeTitleInput.value = "";
+    if (episodeWatchUrl) episodeWatchUrl.value = "";
+    if (episodeDownloadUrl) episodeDownloadUrl.value = "";
+
+    setText("adminEpisodeMessage", "Episode saved successfully.");
+
+    await loadEpisodes();
+
+  } catch (error) {
+    console.error("Episode upload error:", error);
+
+    alert("Could not add episode: " + error.message);
+  }
 }
+
+listen(addEpisodeButton, "click", addEpisode);
 
 // =============================================
 // BUILT-IN VIDEO PLAYER
 // =============================================
 
 function playEpisode(url, title) {
-  if (!url) {
-    alert("No authorised video link is available.");
+  if (!url || !novocainPlayer || !videoPlayerContainer) {
+    alert("No video link is available.");
     return;
   }
 
@@ -544,7 +1069,10 @@ function playEpisode(url, title) {
     }
 
     videoPlayerContainer.style.display = "block";
-    nowPlayingTitle.textContent = title;
+
+    if (nowPlayingTitle) {
+      nowPlayingTitle.textContent = title;
+    }
 
     novocainPlayer.pause();
     novocainPlayer.src = parsedUrl.href;
@@ -561,34 +1089,16 @@ function playEpisode(url, title) {
 }
 
 function closePlayer() {
+  if (!novocainPlayer) return;
+
   novocainPlayer.pause();
   novocainPlayer.removeAttribute("src");
   novocainPlayer.load();
-  videoPlayerContainer.style.display = "none";
+
+  setDisplay(videoPlayerContainer, "none");
 }
 
-closeVideoPlayer.addEventListener("click", closePlayer);
-
-function openEpisodeLink(url, action) {
-  if (!url) {
-    alert(`No authorised ${action} link available.`);
-    return;
-  }
-
-  try {
-    const parsedUrl = new URL(url);
-
-    if (parsedUrl.protocol !== "https:") {
-      alert("Only secure HTTPS links are accepted.");
-      return;
-    }
-
-    window.open(parsedUrl.href, "_blank", "noopener,noreferrer");
-
-  } catch {
-    alert("This episode link is invalid.");
-  }
-}
+listen(closeVideoPlayer, "click", closePlayer);
 
 // =============================================
 // MY LIST
@@ -596,14 +1106,16 @@ function openEpisodeLink(url, action) {
 
 function getSavedList() {
   try {
-    return JSON.parse(localStorage.getItem("novocain-list") || "[]");
+    return JSON.parse(
+      localStorage.getItem("novocain-list") || "[]"
+    );
   } catch {
     return [];
   }
 }
 
 function updateListButton() {
-  if (!selectedAnime) return;
+  if (!selectedAnime || !addToListButton) return;
 
   const exists = getSavedList().some(
     item => item.id === selectedAnime.id
@@ -614,7 +1126,7 @@ function updateListButton() {
     : "♡ Add to My List";
 }
 
-addToListButton.addEventListener("click", () => {
+listen(addToListButton, "click", () => {
   if (!selectedAnime) return;
 
   const saved = getSavedList();
@@ -625,29 +1137,41 @@ addToListButton.addEventListener("click", () => {
 
   const updated = exists
     ? saved.filter(item => item.id !== selectedAnime.id)
-    : [...saved, {
-        id: selectedAnime.id,
-        title: selectedAnime.title.english ||
-          selectedAnime.title.romaji,
-        image: selectedAnime.coverImage.large
-      }];
+    : [
+        ...saved,
+        {
+          id: selectedAnime.id,
+          title:
+            selectedAnime.title?.english ||
+            selectedAnime.title?.romaji ||
+            "Unknown title",
+          image: selectedAnime.coverImage?.large || ""
+        }
+      ];
 
   localStorage.setItem("novocain-list", JSON.stringify(updated));
+
   updateListButton();
 });
 
 function renderMyList() {
+  if (!myListGrid) return;
+
   const saved = getSavedList();
 
   myListGrid.innerHTML = "";
-  emptyList.style.display = saved.length ? "none" : "block";
+
+  setDisplay(emptyList, saved.length ? "none" : "block");
 
   saved.forEach(anime => {
     const card = document.createElement("article");
     card.className = "anime-card";
 
     const image = document.createElement("img");
-    image.src = anime.image;
+
+    image.src = anime.image ||
+      "https://placehold.co/300x450?text=NOVOCAIN";
+
     image.alt = anime.title;
 
     const info = document.createElement("div");
@@ -657,101 +1181,91 @@ function renderMyList() {
     heading.textContent = anime.title;
 
     const removeButton = document.createElement("button");
-    removeButton.textContent = "Remove";
+
     removeButton.type = "button";
+    removeButton.textContent = "Remove";
 
     removeButton.addEventListener("click", () => {
       const updated = getSavedList().filter(
         item => item.id !== anime.id
       );
 
-      localStorage.setItem("novocain-list", JSON.stringify(updated));
+      localStorage.setItem(
+        "novocain-list",
+        JSON.stringify(updated)
+      );
+
       renderMyList();
     });
 
     info.append(heading, removeButton);
     card.append(image, info);
+
     myListGrid.appendChild(card);
   });
 }
-
-// =============================================
-// LOGOUT
-// =============================================
-
-logoutBtn.addEventListener("click", async () => {
-  logoutBtn.disabled = true;
-  logoutBtn.textContent = "Logging out...";
-
-  try {
-    const { error } = await supabaseClient.auth.signOut();
-    if (error) throw error;
-
-    alert("You have logged out successfully.");
-    showHome();
-
-  } catch (error) {
-    alert("Could not log out: " + error.message);
-
-  } finally {
-    logoutBtn.disabled = false;
-    logoutBtn.textContent = "Log Out";
-  }
-});
 
 // =============================================
 // MODAL CONTROLS
 // =============================================
 
 function closeAnimeModal() {
-  modal.classList.remove("show");
+  if (modal) modal.classList.remove("show");
   closePlayer();
 }
 
-closeModal.addEventListener("click", closeAnimeModal);
+listen(closeModal, "click", closeAnimeModal);
 
-modal.addEventListener("click", event => {
-  if (event.target === modal) closeAnimeModal();
+listen(modal, "click", event => {
+  if (event.target === modal) {
+    closeAnimeModal();
+  }
 });
-
 // =============================================
 // PAGE NAVIGATION
 // =============================================
 
 function hideAllPages() {
-  homeSection.style.display = "none";
-  myListPage.style.display = "none";
-  profilePage.style.display = "none";
-  loginPage.style.display = "none";
-  registerPage.style.display = "none";
-  adminPage.style.display = "none";
+  homeSections.forEach(section => {
+    section.style.display = "none";
+  });
+
+  setDisplay(myListPage, "none");
+  setDisplay(profilePage, "none");
+  setDisplay(loginPage, "none");
+  setDisplay(registerPage, "none");
+  setDisplay(adminPage, "none");
 }
 
 function showHome() {
   hideAllPages();
-  homeSection.style.display = "block";
+
+  homeSections.forEach(section => {
+    section.style.display = "block";
+  });
+
   filterAnime();
 }
 
 function showMyList() {
   hideAllPages();
-  myListPage.style.display = "block";
+  setDisplay(myListPage, "block");
   renderMyList();
 }
 
 function showProfile() {
   hideAllPages();
-  profilePage.style.display = "block";
+  setDisplay(profilePage, "block");
 }
 
 function showLogin() {
   hideAllPages();
-  loginPage.style.display = "block";
+  setDisplay(loginPage, "block");
 }
 
 function showRegister() {
   hideAllPages();
-  registerPage.style.display = "block";
+  setDisplay(registerPage, "block");
 }
 
 async function showAdmin() {
@@ -763,7 +1277,7 @@ async function showAdmin() {
     return;
   }
 
-  adminPage.style.display = "block";
+  setDisplay(adminPage, "block");
   await loadAdminUsers();
 }
 
@@ -771,16 +1285,16 @@ async function showAdmin() {
 // REGISTRATION
 // =============================================
 
-registerForm.addEventListener("submit", async event => {
+listen(registerForm, "submit", async event => {
   event.preventDefault();
 
-  const username = get("registerName").value.trim();
-  const email = get("registerEmail").value.trim();
-  const password = get("registerPassword").value;
-  const confirmPassword = get("confirmPassword").value;
+  const username = get("registerName")?.value.trim();
+  const email = get("registerEmail")?.value.trim();
+  const password = get("registerPassword")?.value;
+  const confirmPassword = get("confirmPassword")?.value;
 
-  if (!username) {
-    alert("Please enter a username.");
+  if (!username || !email) {
+    alert("Please complete all fields.");
     return;
   }
 
@@ -789,7 +1303,7 @@ registerForm.addEventListener("submit", async event => {
     return;
   }
 
-  if (password.length < 8) {
+  if (!password || password.length < 8) {
     alert("Password must be at least 8 characters.");
     return;
   }
@@ -798,12 +1312,15 @@ registerForm.addEventListener("submit", async event => {
     const { error } = await supabaseClient.auth.signUp({
       email,
       password,
-      options: { data: { username } }
+      options: {
+        data: { username }
+      }
     });
 
     if (error) throw error;
 
     alert("Account created! Check your email to confirm your account.");
+
     registerForm.reset();
     showLogin();
 
@@ -816,21 +1333,23 @@ registerForm.addEventListener("submit", async event => {
 // SIGN IN
 // =============================================
 
-loginForm.addEventListener("submit", async event => {
+listen(loginForm, "submit", async event => {
   event.preventDefault();
 
-  const email = get("loginEmail").value.trim();
-  const password = get("loginPassword").value;
+  const email = get("loginEmail")?.value.trim();
+  const password = get("loginPassword")?.value;
 
   try {
-    const { error } = await supabaseClient.auth.signInWithPassword({
-      email,
-      password
-    });
+    const { error } =
+      await supabaseClient.auth.signInWithPassword({
+        email,
+        password
+      });
 
     if (error) throw error;
 
     alert("Welcome back to NOVOCAIN!");
+
     loginForm.reset();
     showHome();
 
@@ -840,50 +1359,44 @@ loginForm.addEventListener("submit", async event => {
 });
 
 // =============================================
-// ADMIN VERIFICATION
+// LOGOUT
 // =============================================
 
-async function checkAdmin() {
+listen(logoutBtn, "click", async () => {
+  logoutBtn.disabled = true;
+  logoutBtn.textContent = "Logging out...";
+
   try {
-    const { data: { user }, error: userError } =
-      await supabaseClient.auth.getUser();
-
-    if (userError || !user) {
-      adminEpisodeManager.style.display = "none";
-      adminNavBtn.style.display = "none";
-      return false;
-    }
-
-    const { data, error } =
-      await supabaseClient.rpc("is_novocain_admin");
+    const { error } = await supabaseClient.auth.signOut();
 
     if (error) throw error;
 
-    const isAdmin = data === true;
+    alert("You have logged out successfully.");
 
-    adminEpisodeManager.style.display = isAdmin ? "block" : "none";
-    adminNavBtn.style.display = isAdmin ? "block" : "none";
-
-    return isAdmin;
+    showHome();
 
   } catch (error) {
-    adminEpisodeManager.style.display = "none";
-    adminNavBtn.style.display = "none";
-    console.error("Admin verification failed:", error);
-    return false;
+    alert("Could not log out: " + error.message);
+
+  } finally {
+    logoutBtn.disabled = false;
+    logoutBtn.textContent = "Log Out";
   }
-}
+});
 
 // =============================================
-// ADMIN USER SEARCH
+// ADMIN USER DASHBOARD
 // =============================================
 
 function displayAdminUsers(users) {
+  if (!adminUsersList) return;
+
   adminUsersList.innerHTML = "";
 
   if (!users.length) {
     adminUsersList.innerHTML =
       '<tr><td colspan="3">No matching users found.</td></tr>';
+
     return;
   }
 
@@ -894,26 +1407,31 @@ function displayAdminUsers(users) {
     email.textContent = user.email || "No email";
 
     const joined = document.createElement("td");
+
     joined.textContent = user.created_at
       ? new Date(user.created_at).toLocaleDateString()
       : "Unknown";
 
     const verified = document.createElement("td");
-    verified.textContent = user.email_confirmed ? "Yes" : "No";
+
+    verified.textContent =
+      user.email_confirmed ? "Yes" : "No";
 
     row.append(email, joined, verified);
+
     adminUsersList.appendChild(row);
   });
 }
 
 async function loadAdminUsers() {
-  adminMessage.textContent = "Loading registered users...";
-  adminUsersList.innerHTML = "";
+  setText("adminMessage", "Loading registered users...");
+
+  if (adminUsersList) adminUsersList.innerHTML = "";
 
   if (userCount) userCount.textContent = "Loading...";
 
   if (!await checkAdmin()) {
-    adminMessage.textContent = "Access denied.";
+    setText("adminMessage", "Access denied.");
     return;
   }
 
@@ -927,68 +1445,85 @@ async function loadAdminUsers() {
     adminUsersCache = data?.users || [];
 
     const total = adminUsersCache.length;
+
     const verified = adminUsersCache.filter(
       user => user.email_confirmed
     ).length;
 
-    const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    const sevenDaysAgo =
+      Date.now() - 7 * 24 * 60 * 60 * 1000;
 
     const recent = adminUsersCache.filter(user =>
       user.created_at &&
       new Date(user.created_at).getTime() >= sevenDaysAgo
     ).length;
 
-    totalUsers.textContent = total;
-    verifiedUsers.textContent = verified;
-    unverifiedUsers.textContent = total - verified;
-    newUsers.textContent = recent;
+    setText("totalUsers", total);
+    setText("verifiedUsers", verified);
+    setText("unverifiedUsers", total - verified);
+    setText("newUsers", recent);
 
     if (userCount) {
-      userCount.textContent = "Total registered users shown: " + total;
+      userCount.textContent =
+        "Total registered users shown: " + total;
     }
 
     displayAdminUsers(adminUsersCache);
-    adminMessage.textContent = "Users loaded successfully.";
+
+    setText("adminMessage", "Users loaded successfully.");
 
   } catch (error) {
-    adminMessage.textContent = "Could not load users: " + error.message;
+    setText(
+      "adminMessage",
+      "Could not load users: " + error.message
+    );
 
-    totalUsers.textContent = "—";
-    verifiedUsers.textContent = "—";
-    unverifiedUsers.textContent = "—";
-    newUsers.textContent = "—";
+    setText("totalUsers", "—");
+    setText("verifiedUsers", "—");
+    setText("unverifiedUsers", "—");
+    setText("newUsers", "—");
 
-    if (userCount) userCount.textContent = "Unable to load users.";
+    if (userCount) {
+      userCount.textContent = "Unable to load users.";
+    }
 
-    console.error(error);
+    console.error("Admin dashboard error:", error);
   }
 }
 
-adminUserSearch.addEventListener("input", () => {
-  const searchTerm = adminUserSearch.value.trim().toLowerCase();
+listen(adminUserSearch, "input", () => {
+  const term = adminUserSearch.value.trim().toLowerCase();
 
-  displayAdminUsers(adminUsersCache.filter(user =>
-    (user.email || "").toLowerCase().includes(searchTerm)
-  ));
+  displayAdminUsers(
+    adminUsersCache.filter(user =>
+      (user.email || "").toLowerCase().includes(term)
+    )
+  );
 });
 
 // =============================================
 // AUTH SESSION
 // =============================================
 
-supabaseClient.auth.getSession().then(({ data, error }) => {
-  if (error) {
-    console.error("Session error:", error);
-    return;
-  }
+async function initialiseSession() {
+  try {
+    const { data, error } =
+      await supabaseClient.auth.getSession();
 
-  currentUser = data.session?.user || null;
-  updateGuestAccess();
+    if (error) throw error;
 
-  if (currentUser) {
-    filterAnime();
+    currentUser = data.session?.user || null;
+
+    updateGuestAccess();
+
+    if (currentUser) {
+      filterAnime();
+    }
+
+  } catch (error) {
+    console.error("Session initialisation error:", error);
   }
-});
+}
 
 supabaseClient.auth.onAuthStateChange((event, session) => {
   currentUser = session?.user || null;
@@ -996,113 +1531,29 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
   updateGuestAccess();
 
   if (event === "SIGNED_IN" || event === "SIGNED_OUT") {
-    setTimeout(() => {
-      filterAnime();
-    }, 0);
+    filterAnime();
   }
 });
 
-// =============================================
-// ADD EPISODE
-// =============================================
-
-async function addEpisode() {
-  adminEpisodeMessage.textContent = "";
-
-  if (!await checkAdmin()) {
-    adminEpisodeMessage.textContent = "Admin access required.";
-    return;
-  }
-
-  const animeId = Number(episodeAnimeId.value);
-  const number = Number(episodeNumber.value);
-  const title = episodeTitle.value.trim();
-  const watchUrl = episodeWatchUrl.value.trim();
-  const downloadUrl = episodeDownloadUrl.value.trim();
-
-  if (!animeId || !number || number < 1) {
-    adminEpisodeMessage.textContent =
-      "Enter a valid anime ID and episode number.";
-    return;
-  }
-
-  function validLink(url) {
-    if (!url) return true;
-
-    try {
-      return new URL(url).protocol === "https:";
-    } catch {
-      return false;
-    }
-  }
-
-  if (!validLink(watchUrl) || !validLink(downloadUrl)) {
-    adminEpisodeMessage.textContent = "Links must use HTTPS.";
-    return;
-  }
-
-  if (!watchUrl && !downloadUrl) {
-    adminEpisodeMessage.textContent =
-      "Enter at least one episode link.";
-    return;
-  }
-
-  addEpisodeButton.disabled = true;
-  addEpisodeButton.textContent = "Saving...";
-
-  try {
-    const { error } = await supabaseClient
-      .from("anime_episodes")
-      .insert({
-        anime_id: animeId,
-        episode_number: number,
-        episode_title: title,
-        watch_url: watchUrl || null,
-        download_url: downloadUrl || null
-      });
-
-    if (error) throw error;
-
-    adminEpisodeMessage.textContent = "Episode added successfully!";
-
-    episodeNumber.value = "";
-    episodeTitle.value = "";
-    episodeWatchUrl.value = "";
-    episodeDownloadUrl.value = "";
-
-    if (selectedAnime?.id === animeId) {
-      await loadEpisodes(animeId);
-    }
-
-  } catch (error) {
-    adminEpisodeMessage.textContent =
-      "Could not save episode: " + error.message;
-
-  } finally {
-    addEpisodeButton.disabled = false;
-    addEpisodeButton.textContent = "Add Episode";
-  }
-}
-
-addEpisodeButton.addEventListener("click", addEpisode);
+initialiseSession();
 
 // =============================================
 // NAVIGATION BUTTONS
 // =============================================
 
-homeNav.addEventListener("click", showHome);
-exploreNav.addEventListener("click", showHome);
-myListNav.addEventListener("click", showMyList);
-profileNav.addEventListener("click", showProfile);
+listen(homeNav, "click", showHome);
+listen(exploreNav, "click", showHome);
+listen(myListNav, "click", showMyList);
+listen(profileNav, "click", showProfile);
 
-loginButton.addEventListener("click", showLogin);
-registerButton.addEventListener("click", showRegister);
+listen(loginButton, "click", showLogin);
+listen(registerButton, "click", showRegister);
 
-backToProfile.addEventListener("click", showProfile);
-backFromRegister.addEventListener("click", showProfile);
+listen(backToProfile, "click", showProfile);
+listen(backFromRegister, "click", showProfile);
 
-adminNavBtn.addEventListener("click", showAdmin);
-backFromAdmin.addEventListener("click", showHome);
+listen(adminNavBtn, "click", showAdmin);
+listen(backFromAdmin, "click", showHome);
 
 document.querySelectorAll(".nav-item").forEach(button => {
   button.addEventListener("click", () => {
@@ -1115,15 +1566,15 @@ document.querySelectorAll(".nav-item").forEach(button => {
 });
 
 // =============================================
-// WATCH AND DOWNLOAD PLACEHOLDERS
+// WATCH AND DOWNLOAD MESSAGES
 // =============================================
 
-watchAnimeButton.addEventListener("click", () => {
-  videoMessage.textContent = "Choose an episode below to watch.";
+listen(watchAnimeButton, "click", () => {
+  setText("videoMessage", "Choose an episode below to watch.");
 });
 
-downloadAnimeButton.addEventListener("click", () => {
-  videoMessage.textContent = "Choose an episode below to download.";
+listen(downloadAnimeButton, "click", () => {
+  setText("videoMessage", "Choose an episode below to download.");
 });
 
 // =============================================
@@ -1131,16 +1582,21 @@ downloadAnimeButton.addEventListener("click", () => {
 // =============================================
 
 async function searchArchive() {
-  const searchTerm = archiveSearch.value.trim();
+  const searchTerm = archiveSearch?.value.trim();
 
   if (!searchTerm) {
-    archiveSearchMessage.textContent = "Enter an animation title first.";
+    setText("archiveSearchMessage", "Enter an animation title first.");
     return;
   }
 
-  searchArchiveButton.disabled = true;
-  archiveSearchMessage.textContent = "Searching...";
-  archiveResults.innerHTML = "";
+  const requestNumber = ++archiveRequestNumber;
+
+  if (searchArchiveButton) {
+    searchArchiveButton.disabled = true;
+  }
+
+  setText("archiveSearchMessage", "Searching...");
+  if (archiveResults) archiveResults.innerHTML = "";
 
   try {
     const params = new URLSearchParams({
@@ -1158,30 +1614,45 @@ async function searchArchive() {
     if (!response.ok) throw new Error("Search failed.");
 
     const result = await response.json();
-    const items = result.response.docs || [];
+
+    if (requestNumber !== archiveRequestNumber) return;
+
+    const items = result.response?.docs || [];
 
     if (!items.length) {
-      archiveSearchMessage.textContent = "No results found.";
+      setText("archiveSearchMessage", "No results found.");
       return;
     }
 
-    archiveSearchMessage.textContent = `${items.length} results found.`;
+    setText(
+      "archiveSearchMessage",
+      `${items.length} results found.`
+    );
 
     for (const item of items) {
+      if (requestNumber !== archiveRequestNumber) return;
+
       await displayArchiveItem(item);
     }
 
   } catch (error) {
-    archiveSearchMessage.textContent =
-      "Search failed. Check your internet connection.";
-    console.error(error);
+    setText(
+      "archiveSearchMessage",
+      "Search failed. Check your internet connection."
+    );
+
+    console.error("Archive search error:", error);
 
   } finally {
-    searchArchiveButton.disabled = false;
+    if (searchArchiveButton) {
+      searchArchiveButton.disabled = false;
+    }
   }
 }
 
 async function displayArchiveItem(item) {
+  if (!archiveResults) return;
+
   const card = document.createElement("div");
   card.className = "archive-result";
 
@@ -1189,7 +1660,8 @@ async function displayArchiveItem(item) {
   heading.textContent = item.title || item.identifier;
 
   const creator = document.createElement("p");
-  creator.textContent = "Creator: " + (item.creator || "Not specified");
+  creator.textContent =
+    "Creator: " + (item.creator || "Not specified");
 
   const year = document.createElement("p");
   year.textContent = "Year: " + (item.year || "Unknown");
@@ -1200,12 +1672,23 @@ async function displayArchiveItem(item) {
   const filesText = document.createElement("p");
 
   const reviewLink = document.createElement("a");
-  reviewLink.href = `https://archive.org/details/${encodeURIComponent(item.identifier)}`;
+
+  reviewLink.href =
+    `https://archive.org/details/${encodeURIComponent(item.identifier)}`;
+
   reviewLink.target = "_blank";
   reviewLink.rel = "noopener noreferrer";
   reviewLink.textContent = "Review item on Internet Archive";
 
-  card.append(heading, creator, year, rights, filesText, reviewLink);
+  card.append(
+    heading,
+    creator,
+    year,
+    rights,
+    filesText,
+    reviewLink
+  );
+
   archiveResults.appendChild(card);
 
   try {
@@ -1231,9 +1714,11 @@ async function displayArchiveItem(item) {
       const name = (file.name || "").toLowerCase();
       const format = (file.format || "").toLowerCase();
 
-      return name.endsWith(".mp4") ||
+      return (
+        name.endsWith(".mp4") ||
         name.endsWith(".webm") ||
-        format.includes("mpeg4");
+        format.includes("mpeg4")
+      );
     });
 
     filesText.textContent = videoFiles.length
@@ -1241,37 +1726,50 @@ async function displayArchiveItem(item) {
       : "No supported video file found.";
 
     videoFiles.forEach(file => {
+      const encodedFileName = file.name
+        .split("/")
+        .map(encodeURIComponent)
+        .join("/");
+
       const fileUrl =
-        `https://archive.org/download/${encodeURIComponent(item.identifier)}/${file.name.split("/").map(encodeURIComponent).join("/")}`;
+        `https://archive.org/download/${encodeURIComponent(item.identifier)}/${encodedFileName}`;
 
       const fileLink = document.createElement("a");
+
       fileLink.href = fileUrl;
       fileLink.target = "_blank";
       fileLink.rel = "noopener noreferrer";
       fileLink.textContent = "Inspect video: " + file.name;
 
       const selectButton = document.createElement("button");
+
       selectButton.type = "button";
       selectButton.textContent = "Use this video link";
 
       selectButton.addEventListener("click", () => {
-        if (!adminEpisodeManager ||
-            adminEpisodeManager.style.display === "none") {
+        if (!isAdmin) {
           alert("Admin access is required.");
           return;
         }
 
         if (!confirm(
-          "Have you personally verified that this exact video is authorised for redistribution and downloading?"
+          "Have you verified that this exact video is authorised for redistribution and downloading?"
         )) return;
 
-        episodeTitle.value = file.name;
-        episodeDownloadUrl.value = fileUrl;
+        if (episodeTitleInput) {
+          episodeTitleInput.value = file.name;
+        }
 
-        adminEpisodeMessage.textContent =
-          "Video link added. Check the anime ID and episode number before saving.";
+        if (episodeDownloadUrl) {
+          episodeDownloadUrl.value = fileUrl;
+        }
 
-        adminEpisodeManager.scrollIntoView({
+        setText(
+          "adminEpisodeMessage",
+          "Video link added. Check the episode number before saving."
+        );
+
+        adminEpisodeManager?.scrollIntoView({
           behavior: "smooth",
           block: "start"
         });
@@ -1281,26 +1779,30 @@ async function displayArchiveItem(item) {
     });
 
     const warning = document.createElement("p");
+
     warning.textContent =
-      "A listed licence is not automatic proof of permission. Verify its terms before using this video.";
+      "A listed licence is not automatic proof of permission. Verify the terms before using this video.";
 
     card.appendChild(warning);
 
   } catch (error) {
     rights.textContent =
       "Could not verify licence or file information.";
-    console.error(error);
+
+    console.error("Archive metadata error:", error);
   }
 }
 
-searchArchiveButton.addEventListener("click", searchArchive);
+listen(searchArchiveButton, "click", searchArchive);
 
-archiveSearch.addEventListener("keydown", event => {
-  if (event.key === "Enter") searchArchive();
+listen(archiveSearch, "keydown", event => {
+  if (event.key === "Enter") {
+    searchArchive();
+  }
 });
 
 // =============================================
 // START APPLICATION
 // =============================================
-
+loadPinnedAnime();
 loadAnime();
