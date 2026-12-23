@@ -9,6 +9,61 @@ const ANILIST="https://graphql.anilist.co";
 function read(key){try{return JSON.parse(localStorage.getItem(key)||"[]")}catch{return []}}
 function save(key,values){localStorage.setItem(key,JSON.stringify(values))}
 const LIBRARY_TABLE="user_anime_library";
+
+const PROGRESS_TABLE="user_episode_progress";
+let activeEpisode=null,lastProgressSave=0;
+function localEpisodeProgress(){try{return JSON.parse(localStorage.getItem("novo-episode-progress")||"[]")}catch{return []}}
+function setLocalEpisodeProgress(rows){try{localStorage.setItem("novo-episode-progress",JSON.stringify(rows.slice(0,30)))}catch(error){console.warn("Local playback progress unavailable",error)}}
+function timeLabel(value){const seconds=Math.max(0,Math.floor(Number(value)||0));return Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0")}
+async function saveActiveEpisodeProgress(force=false,completed=false){
+ const video=$("#detailVideo"),episode=activeEpisode;if(!video||!episode)return;
+ const now=Date.now();if(!force&&now-lastProgressSave<10000)return;lastProgressSave=now;
+ const position=completed?0:Math.max(0,Number(video.currentTime)||0),duration=Number.isFinite(video.duration)?video.duration:null;
+ const local=localEpisodeProgress().filter(item=>Number(item.episode_id)!==Number(episode.id));
+ if(!completed&&position>2)local.unshift({episode_id:Number(episode.id),anime_id:Number(episode.anime_id),episode_number:Number(episode.episode_number),position_seconds:position,duration_seconds:duration,updated_at:new Date().toISOString()});
+ setLocalEpisodeProgress(local);
+ if(!supabaseClient)return;
+ try{
+  const {data,error:userError}=await supabaseClient.auth.getUser();if(userError)throw userError;
+  const user=data?.user;if(!user)return;
+  let result;
+  if(completed||position<=2)result=await supabaseClient.from(PROGRESS_TABLE).delete().eq("user_id",user.id).eq("episode_id",Number(episode.id));
+  else result=await supabaseClient.from(PROGRESS_TABLE).upsert({user_id:user.id,episode_id:Number(episode.id),anime_id:Number(episode.anime_id),episode_number:Number(episode.episode_number),position_seconds:position,duration_seconds:duration,updated_at:new Date().toISOString()},{onConflict:"user_id,episode_id"});
+  if(result.error)throw result.error;
+ }catch(error){console.warn("Playback progress cloud sync failed; local progress is retained",error)}
+}
+function startEpisode(ep,animeId,resumeAt=0){
+ const video=$("#detailVideo");if(!video)return;
+ activeEpisode={id:Number(ep.id),anime_id:Number(animeId),episode_number:Number(ep.episode_number)};
+ $("#detailNowPlaying").textContent="Episode "+ep.episode_number+(ep.episode_title?" — "+ep.episode_title:"");
+ video.hidden=false;video.src=ep.watch_url;video.load();
+ video.onloadedmetadata=()=>{if(resumeAt>0&&Number.isFinite(video.duration))video.currentTime=Math.min(resumeAt,Math.max(0,video.duration-1));};
+ video.ontimeupdate=()=>saveActiveEpisodeProgress(false,false);
+ video.onpause=()=>saveActiveEpisodeProgress(true,false);
+ video.onended=()=>saveActiveEpisodeProgress(true,true);
+ video.scrollIntoView({behavior:"smooth",block:"center"});
+}
+async function loadContinueWatching(){
+ const section=$("#continueWatchingSection"),grid=$("#continueWatchingGrid");if(!section||!grid)return;
+ try{
+  let rows=[],user=null;
+  if(supabaseClient){const {data,error}=await supabaseClient.auth.getUser();if(error)throw error;user=data?.user||null}
+  if(user){const {data,error}=await supabaseClient.from(PROGRESS_TABLE).select("episode_id,anime_id,episode_number,position_seconds,duration_seconds,updated_at").eq("user_id",user.id).order("updated_at",{ascending:false}).limit(20);if(error)throw error;rows=data||[]}
+  else rows=localEpisodeProgress().sort((a,b)=>new Date(b.updated_at)-new Date(a.updated_at));
+  const unique=[],seen=new Set();for(const row of rows){const key=String(row.episode_id);if(!seen.has(key)){seen.add(key);unique.push(row)}}
+  if(!unique.length){section.hidden=true;return}
+  const ids=[...new Set(unique.map(row=>Number(row.anime_id)).filter(id=>Number.isInteger(id)&&id>0))];
+  const titles=await catalogueByIds(ids),byId=new Map(titles.map(item=>[Number(item.id),item]));
+  const cards=unique.filter(row=>byId.has(Number(row.anime_id))).slice(0,12).map(row=>{
+   const anime=byId.get(Number(row.anime_id)),duration=Number(row.duration_seconds)||0,position=Number(row.position_seconds)||0,pct=duration>0?Math.min(100,Math.round(position/duration*100)):0;
+   const href="./anime.html?id="+encodeURIComponent(row.anime_id)+"&episode="+encodeURIComponent(row.episode_id);
+   return '<a class="continue-card" href="'+href+'"><img src="'+esc(anime.image)+'" alt="'+esc(anime.title)+' poster" loading="lazy"><span class="continue-card-copy"><strong>'+esc(anime.title)+'</strong><span>Episode '+esc(row.episode_number)+'</span><span class="continue-progress"><i style="width:'+pct+'%"></i></span><small>Resume at '+timeLabel(position)+'</small></span></a>';
+  });
+  if(!cards.length){section.hidden=true;return}
+  grid.innerHTML=cards.join("");section.hidden=false;
+ }catch(error){console.warn("Continue Watching could not load",error);section.hidden=true}
+}
+
 async function syncLibrary(){
  if(!supabaseClient)return false;
  const {data:userData,error:userError}=await supabaseClient.auth.getUser();
@@ -47,7 +102,7 @@ function render(target,items){if(target)target.innerHTML=items.length?items.map(
 function goToAnime(id){location.href="./anime.html?id="+encodeURIComponent(id)}
 async function loadHome(){const popularEl=$("#pageAnimeGrid"),topEl=$("#homeTopGrid"),hero=$("#heroArt");if(popularEl)popularEl.innerHTML='<p class="loading-card">Loading popular anime…</p>';if(topEl)topEl.innerHTML='<p class="loading-card">Loading top rated anime…</p>';
  const popularTask=catalogue().then(items=>{render(popularEl,items);if(hero&&items[0]){const a=items[0];if(a.banner)hero.style.backgroundImage='linear-gradient(90deg,#100b18,transparent),url("'+a.banner+'")';const caption=$("#heroCaption");if(caption)caption.textContent=a.title}}).catch(error=>{console.error(error);if(popularEl)popularEl.innerHTML='<p class="loading-card">Popular anime could not load. Check your connection and retry.</p>'});
- const topTask=catalogue({sort:"SCORE_DESC"}).then(items=>render(topEl,items.slice(0,12))).catch(error=>{console.error(error);if(topEl)topEl.innerHTML='<p class="loading-card">Top rated list is temporarily unavailable.</p>'});await Promise.allSettled([popularTask,topTask])}
+ const topTask=catalogue({sort:"SCORE_DESC"}).then(items=>render(topEl,items.slice(0,12))).catch(error=>{console.error(error);if(topEl)topEl.innerHTML='<p class="loading-card">Top rated list is temporarily unavailable.</p>'});loadContinueWatching();await Promise.allSettled([popularTask,topTask])}
 async function loadGrid(){const grid=$("#pageAnimeGrid");if(!grid)return;const page=grid.dataset.page||"discover";if(page==="account"){grid.innerHTML='<p class="loading-card">Manage your NOVOCAIN account above.</p>';return}
  if(page==="my-list"||page==="history"){let syncWarning="";if(supabaseClient){try{await syncLibrary()}catch(error){console.warn("Cloud library sync unavailable; keeping this device's list",error);syncWarning='<p class="loading-card">Cloud sync is unavailable right now. Your saved titles on this device are still safe.</p>'}}const ids=read(page==="my-list"?"novo-list":"novo-history");if(!ids.length){grid.innerHTML=syncWarning+'<p class="loading-card">Nothing here yet. Explore anime and save titles or mark them watched.</p>';return}try{const items=await catalogueByIds(ids);render(grid,items);if(syncWarning)grid.insertAdjacentHTML("afterbegin",syncWarning);if(!items.length)grid.innerHTML=syncWarning+'<p class="loading-card">Your saved titles could not be found in the catalogue.</p>'}catch(error){console.error(error);grid.innerHTML=syncWarning+'<p class="loading-card">Could not retrieve saved titles. Please retry.</p>'}return}
  grid.innerHTML='<p class="loading-card">Loading anime…</p>';try{const items=await catalogue({sort:page==="top-rated"?"SCORE_DESC":"POPULARITY_DESC",format:page==="movies"?"MOVIE":null});render(grid,items)}catch(error){console.error(error);grid.innerHTML='<p class="loading-card">Anime catalogue is unavailable. Check your connection and retry.</p>'}}
@@ -57,22 +112,27 @@ async function loadDetailEpisodes(animeId){
  if(!supabaseClient){list.textContent="Episode service is unavailable right now.";return}
  list.textContent="Loading available episodes…";
  try{
-  const [{data,error},{data:adminData,error:adminError}]=await Promise.all([
+  const {data:userData,error:userError}=await supabaseClient.auth.getUser();if(userError)throw userError;const currentUser=userData?.user||null;
+  const [{data,error},{data:adminData,error:adminError},{data:progressRows,error:progressError}]=await Promise.all([
    supabaseClient.from("anime_episodes").select("id,episode_number,episode_title,watch_url,download_url").eq("source","AniList").eq("anime_id",Number(animeId)).order("episode_number",{ascending:true}),
-   supabaseClient.rpc("is_novocain_admin")
+   supabaseClient.rpc("is_novocain_admin"),
+   currentUser?supabaseClient.from(PROGRESS_TABLE).select("episode_id,position_seconds,duration_seconds").eq("user_id",currentUser.id).eq("anime_id",Number(animeId)):Promise.resolve({data:[],error:null})
   ]);
-  if(error)throw error;
+  if(error)throw error;if(progressError)throw progressError;
+  const progressByEpisode=new Map((progressRows||[]).map(row=>[Number(row.episode_id),row]));
+  const localProgress=new Map(localEpisodeProgress().map(row=>[Number(row.episode_id),row]));
   const isAdmin=!adminError&&adminData===true;
   list.replaceChildren();
   if(!data?.length)list.textContent="No verified episodes have been added for this title yet.";
   for(const ep of data||[]){
    const row=document.createElement("article");row.className="detail-episode";
    const h=document.createElement("h3");h.textContent="Episode "+ep.episode_number+(ep.episode_title?" — "+ep.episode_title:"");row.append(h);
-   if(ep.watch_url){const u=safeHttps(ep.watch_url);if(u){const b=document.createElement("button");b.type="button";b.textContent="▶ Watch";b.addEventListener("click",()=>{const player=$("#detailVideo");$("#detailNowPlaying").textContent=h.textContent;player.src=u;player.hidden=false;player.load();player.scrollIntoView({behavior:"smooth",block:"center"})});row.append(b)}}
+   if(ep.watch_url){const u=safeHttps(ep.watch_url);if(u){const b=document.createElement("button");b.type="button";const saved=progressByEpisode.get(Number(ep.id))||localProgress.get(Number(ep.id));b.textContent=saved?.position_seconds>2?"▶ Resume · "+timeLabel(saved.position_seconds):"▶ Watch";b.addEventListener("click",()=>startEpisode({...ep,watch_url:u},animeId,Number(saved?.position_seconds)||0));row.append(b)}}
    if(ep.download_url){const u=safeHttps(ep.download_url);if(u){const a=document.createElement("a");a.href=u;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Download";row.append(a)}}
    if(isAdmin){const remove=document.createElement("button");remove.type="button";remove.textContent="Remove";remove.addEventListener("click",async()=>{if(!confirm("Remove this episode record?"))return;remove.disabled=true;const {error:removeError}=await supabaseClient.from("anime_episodes").delete().eq("id",ep.id);if(removeError){alert(removeError.message);remove.disabled=false;return}await loadDetailEpisodes(animeId)});row.append(remove)}
    list.append(row);
   }
+  const requestedEpisode=Number(new URLSearchParams(location.search).get("episode"));if(requestedEpisode){const ep=(data||[]).find(item=>Number(item.id)===requestedEpisode);if(ep?.watch_url){const saved=progressByEpisode.get(requestedEpisode)||localProgress.get(requestedEpisode);startEpisode(ep,animeId,Number(saved?.position_seconds)||0)}}
   if(isAdmin)renderEpisodeAdmin(animeId,list.parentElement);
  }catch(error){console.error("Episode lookup failed:",error);list.textContent="Episodes could not be loaded. Please try again later."}
 }
