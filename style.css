@@ -265,3 +265,33 @@ img{max-width:100%}
 .generated-episode-results .source-video-choice strong{font-size:12px}
 .generated-episode-results .source-video-choice small{font-size:10px}
 @media(max-width:620px){.generated-episode-list{grid-template-columns:1fr}.generated-episode-card{padding:12px}.generated-episode-heading span{font-size:8px}}
+
+
+/* NOVOCAIN ADMIN STUDIO — visual refresh */
+body.admin-page{background:radial-gradient(ellipse at 12% 4%,rgba(0,190,220,.12),transparent 34%),radial-gradient(ellipse at 88% 10%,rgba(255,119,45,.13),transparent 32%),#080e16;color:#edf6fb}
+.admin-page .site-header{backdrop-filter:blur(18px);background:rgba(7,15,24,.88);border-bottom:1px solid rgba(93,211,235,.15)}
+.admin-page .page-intro{position:relative;overflow:hidden;border:1px solid rgba(91,211,235,.2);border-radius:26px;padding:clamp(26px,5vw,54px);background:linear-gradient(120deg,rgba(10,30,43,.96),rgba(28,20,25,.94));box-shadow:0 24px 70px rgba(0,0,0,.28)}
+.admin-page .page-intro:after{content:"";position:absolute;width:230px;height:230px;right:-65px;top:-100px;border:1px solid rgba(74,213,239,.35);border-radius:50%;box-shadow:0 0 0 24px rgba(74,213,239,.035),0 0 0 50px rgba(255,133,65,.035);animation:adminOrbit 16s linear infinite}
+.admin-page .page-intro h1{letter-spacing:-.045em;font-size:clamp(2.4rem,6vw,4.5rem)}
+.admin-title-accent{background:linear-gradient(95deg,#ff914d,#57d8f2);background-clip:text;-webkit-background-clip:text;color:transparent}
+.admin-page .admin-welcome,.admin-page .admin-panel,.admin-page .admin-stat,.admin-page .admin-card,.admin-page .admin-section,.admin-page .admin-activity{border:1px solid rgba(123,205,224,.16);background:linear-gradient(145deg,rgba(19,34,45,.94),rgba(13,22,31,.96));border-radius:19px;box-shadow:0 14px 38px rgba(0,0,0,.2)}
+.admin-page .admin-welcome{padding:18px 20px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.admin-page .admin-welcome strong{display:block;color:#f3fbff;font-size:1.05rem}
+.admin-page .admin-overline,.admin-page .admin-quick-label{color:#78cfe3;letter-spacing:.16em;font-size:.7rem;font-weight:800}
+.admin-live-pill{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid rgba(77,222,172,.24);border-radius:999px;color:#9cf2ce;font-size:.72rem;letter-spacing:.08em}
+.admin-live-pill i{width:7px;height:7px;border-radius:50%;background:#4ee0a5;box-shadow:0 0 12px #4ee0a5;animation:adminPulse 1.8s ease-in-out infinite}
+.admin-quick-label{display:flex;justify-content:space-between;margin:24px 2px 12px}
+.admin-page input,.admin-page select,.admin-page textarea{background:#0b1722!important;border:1px solid rgba(111,204,226,.22)!important;color:#eefaff!important;border-radius:12px!important}
+.admin-page input:focus,.admin-page select:focus,.admin-page textarea:focus{outline:none;border-color:#57d8f2!important;box-shadow:0 0 0 3px rgba(87,216,242,.12)!important}
+.admin-page button,.admin-page .btn{border-radius:12px;transition:transform .22s ease,box-shadow .22s ease,filter .22s ease}
+.admin-page button:hover,.admin-page .btn:hover{transform:translateY(-2px);filter:brightness(1.08);box-shadow:0 10px 28px rgba(255,130,65,.16)}
+.admin-page .admin-panel:hover,.admin-page .admin-stat:hover,.admin-page .admin-card:hover{border-color:rgba(87,216,242,.36);transform:translateY(-3px);transition:transform .25s ease,border-color .25s ease}
+.admin-page h2{letter-spacing:-.025em}
+.admin-page .admin-status{color:#8fe8fa}
+.admin-page .admin-intro{animation:adminRise .65s ease both}
+.admin-page .admin-welcome{animation:adminRise .75s .08s ease both}
+.admin-page .admin-panel,.admin-page .admin-stat,.admin-page .admin-card{animation:adminRise .65s ease both}
+@keyframes adminRise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes adminPulse{0%,100%{opacity:1;box-shadow:0 0 5px #4ee0a5}50%{opacity:.55;box-shadow:0 0 15px #4ee0a5}}
+@keyframes adminOrbit{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.admin-page *, .admin-page *:before,.admin-page *:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
