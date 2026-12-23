@@ -55,3 +55,18 @@ The frontend can merge the device-local `novo-list` and `novo-history` IDs with 
 Before enabling account sync, run `supabase/migrations/202612230001_user_anime_library.sql` in the Supabase Dashboard SQL Editor. It creates the table with a per-user primary key and Row Level Security policies so authenticated users can read, add, and remove only their own rows. Do not disable RLS. The frontend uses `user_id`, `anime_id`, `list_type`, and `created_at`.
 
 After applying the migration, sign in and open My List or History to merge existing device entries with the cloud library. The cloud library table has been applied to the connected Supabase project. Continue Watching uses `supabase/migrations/202612230002_user_episode_progress.sql`; the migration is applied to the connected project and enables per-user RLS for playback progress.
+
+
+## Legal viewing-source discovery
+
+The anime detail page has a **Find where to watch** panel backed by the Supabase Edge Function `anime-sources`. The function keeps third-party API keys server-side and requires a signed-in Supabase user.
+
+Configure these production Edge Function secrets in Supabase Dashboard → Edge Functions → Secrets:
+- `WATCHMODE_API_KEY`
+- `YOUTUBE_API_KEY`
+
+The function uses Watchmode to search title metadata and regional provider destinations (currently requesting region `UG`), and YouTube Data API search to return embeddable video candidates. Provider destinations open the provider's own website; Watchmode does not provide direct video streams. Selecting a YouTube result loads the privacy-enhanced YouTube embed player. Search results are not proof of licensing or publisher ownership, so users should verify the channel and rights before viewing.
+
+If either secret is missing, that provider section reports that the integration is not configured. Watchmode's regional catalogue depends on its plan and coverage; an empty Uganda result does not mean the title is unavailable everywhere. YouTube search results may include clips, trailers, or other non-episode videos.
+
+Never put either API key in browser JavaScript or commit secret values to this repository. If a key was previously pasted into chat or another public surface, revoke it and use a replacement.
