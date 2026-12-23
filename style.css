@@ -135,3 +135,13 @@ img{max-width:100%}
 .source-youtube-player{width:100%}
 .source-youtube-player iframe{min-height:220px;max-height:70vh}
 @media(max-width:600px){.source-video-choice{align-items:flex-start}.source-video-choice img{width:104px;flex-basis:104px}.source-video-copy strong{font-size:12px}.source-youtube-player iframe{min-height:210px}}
+
+
+/* NOVOCAIN v18: episode player navigation */
+#detailVideo{display:block;width:100%;max-height:72vh;aspect-ratio:16/9;object-fit:contain;border:1px solid var(--line);border-radius:13px;background:#000;margin-top:12px}
+#detailVideo[hidden]{display:none}
+.episode-player-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
+.episode-player-controls button{min-height:42px;padding:9px 13px;border:1px solid var(--line);border-radius:9px;background:var(--surface-3);color:var(--text);font-size:11px;font-weight:700;cursor:pointer}
+.episode-player-controls button:disabled{opacity:.4;cursor:not-allowed}
+.episode-player-controls span{color:var(--muted);font-size:11px;text-align:center}
+@media(max-width:520px){.episode-player-controls{display:grid;grid-template-columns:1fr 1fr}.episode-player-controls span{grid-column:1/-1;grid-row:1}.episode-player-controls button{width:100%;padding:9px 6px;font-size:10px}}
