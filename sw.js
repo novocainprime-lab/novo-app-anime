@@ -1,5 +1,5 @@
-const CACHE_NAME = "novocain-v5";
-const APP_FILES = ["./", "./index.html", "./style.css?v=novocain-v4", "./app.js"];
+const CACHE_NAME = "novocain-v6";
+const APP_FILES = ["./", "./index.html", "./style.css?v=novocain-v5", "./app.js"];
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_FILES)));
