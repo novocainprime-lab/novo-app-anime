@@ -200,7 +200,7 @@ async function searchAnime(term) {
     });
     state.all = unique;
     renderDiscover(unique);
-    $("#discover").scrollIntoView({ behavior: "smooth", block: "start" });
+    $("#discover").scrollIntoView({ behavior: "auto", block: "start" });
   } catch (error) {
     console.error(error);
     $("#discoverGrid").innerHTML = '<div class="loading-card">Search is temporarily unavailable. Please try again.</div>';
