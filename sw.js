@@ -1,4 +1,4 @@
-const CACHE_NAME = "novocain-v4";
+const CACHE_NAME = "novocain-v5";
 const APP_FILES = ["./", "./index.html", "./style.css?v=novocain-v4", "./app.js"];
 
 self.addEventListener("install", event => {
