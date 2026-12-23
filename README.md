@@ -44,3 +44,12 @@ The project expects:
 5. Test on a mobile browser after deployment.
 
 No favicon has been added yet.
+
+
+## My List and History cloud sync
+
+The frontend can merge the device-local `novo-list` and `novo-history` IDs with the signed-in user's rows in `public.user_anime_library`. Local entries are retained and merged; a missing cloud table or an RLS error does not erase the device copy.
+
+Before enabling account sync, run `supabase/migrations/202612230001_user_anime_library.sql` in the Supabase Dashboard SQL Editor. It creates the table with a per-user primary key and Row Level Security policies so authenticated users can read, add, and remove only their own rows. Do not disable RLS. The frontend uses `user_id`, `anime_id`, `list_type`, and `created_at`.
+
+After applying the migration, sign in and open My List or History to merge existing device entries with the cloud library. Sync has not been verified against the live Supabase project yet.
