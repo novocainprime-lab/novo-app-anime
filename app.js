@@ -140,7 +140,7 @@ function renderSourceLookup(anime){
      if(video.thumbnail){const img=document.createElement("img");img.src=video.thumbnail;img.alt="";img.loading="lazy";item.append(img)}
      const copy=document.createElement("span");copy.className="source-video-copy";const title=document.createElement("strong");title.textContent=video.title;const channel=document.createElement("small");channel.textContent="Channel: "+(video.channel||"Unknown")+" · YouTube";copy.append(title,channel);item.append(copy);
      item.addEventListener("click",()=>{
-      player.replaceChildren();const iframe=document.createElement("iframe");location.href="./watch.html?animeId="+encodeURIComponent(anime.id)+"&youtube="+encodeURIComponent(video.id)+"&videoTitle="+encodeURIComponent(video.title);
+      location.href="./watch.html?animeId="+encodeURIComponent(anime.id)+"&youtube="+encodeURIComponent(video.id)+"&videoTitle="+encodeURIComponent(video.title);
      });videos.append(item);
     });
     status.textContent="Found "+yt.videos.length+" embeddable YouTube matches. Check each title and channel; search results are not verified episode or rights information.";
