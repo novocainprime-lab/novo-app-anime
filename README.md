@@ -57,16 +57,10 @@ Before enabling account sync, run `supabase/migrations/202612230001_user_anime_l
 After applying the migration, sign in and open My List or History to merge existing device entries with the cloud library. The cloud library table has been applied to the connected Supabase project. Continue Watching uses `supabase/migrations/202612230002_user_episode_progress.sql`; the migration is applied to the connected project and enables per-user RLS for playback progress.
 
 
-## Legal viewing-source discovery
+## Find Episodes with YouTube
 
-The anime detail page has a **Find where to watch** panel backed by the Supabase Edge Function `anime-sources`. The function keeps third-party API keys server-side and requires a signed-in Supabase user.
+The anime detail page provides a **Find Episodes** action. It invokes the authenticated Supabase Edge Function `anime-sources`, which searches the YouTube Data API for embeddable and externally playable video matches for the selected anime in Uganda. The user chooses a result and it plays in the official YouTube privacy-enhanced embed player inside NOVOCAIN.
 
-Configure these production Edge Function secrets in Supabase Dashboard → Edge Functions → Secrets:
-- `WATCHMODE_API_KEY`
-- `YOUTUBE_API_KEY`
+Configure the `YOUTUBE_API_KEY` secret in Supabase Dashboard → Edge Functions → Secrets. The key stays server-side and must never be added to browser JavaScript or committed to GitHub. The Edge Function requires a signed-in Supabase user to protect the project's YouTube API quota.
 
-The function uses Watchmode to search title metadata and regional provider destinations (currently requesting region `UG`), and YouTube Data API search to return embeddable video candidates. Provider destinations open the provider's own website; Watchmode does not provide direct video streams. Selecting a YouTube result loads the privacy-enhanced YouTube embed player. Search results are not proof of licensing or publisher ownership, so users should verify the channel and rights before viewing.
-
-If either secret is missing, that provider section reports that the integration is not configured. Watchmode's regional catalogue depends on its plan and coverage; an empty Uganda result does not mean the title is unavailable everywhere. YouTube search results may include clips, trailers, or other non-episode videos.
-
-Never put either API key in browser JavaScript or commit secret values to this repository. If a key was previously pasted into chat or another public surface, revoke it and use a replacement.
+Search results are only matches, not verified full episodes or proof of distribution rights. Results can include trailers, clips, fan uploads or unrelated videos. YouTube can restrict embedding or regional playback and may show its own advertisements. The app does not extract video streams, bypass restrictions, or rehost YouTube videos.
