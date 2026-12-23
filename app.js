@@ -111,13 +111,13 @@ async function getTMDB({ search = "", type = "movie", page = 1 } = {}) {
   }));
 }
 
-function cardMarkup(anime, extraClass = "") {
+function cardMarkup(anime, extraClass = "", index = 99) {
   state.catalog.set(anime.id, anime);
   const title = escapeHTML(anime.title);
   const score = anime.score ? `<span class="score-badge"><i data-lucide="star"></i>${Math.round(anime.score)}%</span>` : "";
   const meta = [anime.year, anime.format === "MOVIE" ? "Movie" : "Series"].filter(Boolean).join(" · ");
   return `<article class="anime-card ${extraClass}" title="${title}" data-anime-id="${escapeHTML(anime.id)}" tabindex="0" role="button" aria-label="View details for ${title}">
-    <div class="poster-wrap"><img src="${escapeHTML(anime.image)}" alt="${title} poster" loading="lazy" referrerpolicy="no-referrer">${score}</div>
+    <div class="poster-wrap"><img src="${escapeHTML(anime.image)}" alt="${title} poster" loading="${index < 6 ? "eager" : "lazy"}" decoding="async" ${index < 4 ? 'fetchpriority="high"' : ""} referrerpolicy="no-referrer">${score}</div>
     <div class="card-info"><h3>${title}</h3><p>${escapeHTML(meta || "Anime")}</p></div>
   </article>`;
 }
@@ -172,7 +172,7 @@ function renderHero(anime) {
 }
 
 function renderTopRated(items) {
-  $("#topRatedGrid").innerHTML = items.map(item => cardMarkup(item)).join("");
+  $("#topRatedGrid").innerHTML = items.map((item, index) => cardMarkup(item, "", index)).join("");
   drawIcons();
 }
 
@@ -180,38 +180,55 @@ function renderDiscover(items) {
   const visible = items.filter(item => state.filter === "all" ||
     (state.filter === "movie" ? item.format === "MOVIE" : item.format !== "MOVIE"));
   $("#discoverGrid").innerHTML = visible.length
-    ? visible.slice(0, 24).map(item => cardMarkup(item)).join("")
+    ? visible.slice(0, 24).map((item, index) => cardMarkup(item, "", index)).join("")
     : '<div class="loading-card">No matches found. Try another title or filter.</div>';
   $("#resultsMessage").textContent = state.search ? `${visible.length} results for “${state.search}”` : "";
   drawIcons();
 }
 
 function renderMovies(items) {
-  $("#movieGrid").innerHTML = items.slice(0, 4).map(item => cardMarkup(item)).join("") ||
+  $("#movieGrid").innerHTML = items.slice(0, 4).map((item, index) => cardMarkup(item, "", index)).join("") ||
     '<div class="loading-card">Anime movie recommendations are unavailable right now.</div>';
 }
 
 async function loadHome() {
-  try {
-    const [popular, topRated, tmdbMovies, tmdbSeries] = await Promise.all([
-      getAniList({ sort: "POPULARITY_DESC", perPage: 24 }),
-      getAniList({ sort: "SCORE_DESC", perPage: 18 }),
-      getTMDB({ type: "movie" }).catch(error => { console.warn(error); return []; }),
-      getTMDB({ type: "tv" }).catch(error => { console.warn(error); return []; })
-    ]);
+  // Render the first catalogue as soon as it arrives; enrich the page afterwards.
+  const [popularResult, moviesResult, seriesResult] = await Promise.allSettled([
+    getAniList({ sort: "POPULARITY_DESC", perPage: 24 }),
+    getTMDB({ type: "movie" }),
+    getTMDB({ type: "tv" })
+  ]);
+  const popular = popularResult.status === "fulfilled" ? popularResult.value : [];
+  const tmdbMovies = moviesResult.status === "fulfilled" ? moviesResult.value : [];
+  const tmdbSeries = seriesResult.status === "fulfilled" ? seriesResult.value : [];
+
+  if (popular.length) {
     state.homeAll = [...popular, ...tmdbSeries, ...tmdbMovies];
-    state.all = state.homeAll;
-    state.movies = [...tmdbMovies].sort((a, b) => b.score - a.score);
     renderHero(popular[0]);
-    renderTopRated(topRated);
-    renderDiscover(state.all);
-    renderMovies(state.movies);
+    renderDiscover(state.homeAll);
+  } else {
+    console.warn("AniList popular catalogue unavailable:", popularResult.reason);
+    state.homeAll = [...tmdbSeries, ...tmdbMovies];
+    if (state.homeAll.length) renderDiscover(state.homeAll);
+  }
+
+  state.all = state.homeAll;
+  state.movies = [...tmdbMovies].sort((a, b) => b.score - a.score);
+  renderMovies(state.movies);
+
+  // Top-rated is independent: a failure here must not blank the rest of the page.
+  try {
+    const topRated = await getAniList({ sort: "SCORE_DESC", perPage: 18 });
+    renderTopRated(topRated.length ? topRated : popular.slice().sort((a, b) => b.score - a.score));
   } catch (error) {
-    console.error("NOVOCAIN homepage data error:", error);
-    $("#topRatedGrid").innerHTML = '<div class="loading-card">Could not load anime right now. Please refresh to try again.</div>';
-    $("#discoverGrid").innerHTML = '<div class="loading-card">Anime catalogue unavailable. Please try again shortly.</div>';
-    $("#movieGrid").innerHTML = '<div class="loading-card">Movie catalogue unavailable right now.</div>';
-    notify("Could not connect to the anime catalogue.");
+    console.warn("Top-rated feed unavailable; using popular titles:", error);
+    renderTopRated(popular.slice().sort((a, b) => b.score - a.score));
+  }
+
+  if (!state.homeAll.length) {
+    $("#topRatedGrid").innerHTML = '<div class="loading-card">Anime catalogue temporarily unavailable. Please try again shortly.</div>';
+    $("#discoverGrid").innerHTML = '<div class="loading-card">Could not load anime. Check your connection and refresh.</div>';
+    notify("Anime sources are temporarily unavailable.");
   }
 }
 
