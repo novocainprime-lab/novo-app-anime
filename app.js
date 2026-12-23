@@ -35,6 +35,7 @@ async function saveActiveEpisodeProgress(force=false,completed=false){
 function startEpisode(ep,animeId,resumeAt=0){
  const video=$("#detailVideo");if(!video)return;
  if(activeEpisode)saveActiveEpisodeProgress(true,false);
+ video.onpause=null;video.ontimeupdate=null;video.onended=null;video.onloadedmetadata=null;
  activeEpisode={id:Number(ep.id),anime_id:Number(animeId),episode_number:Number(ep.episode_number)};
  $("#detailNowPlaying").textContent="Episode "+ep.episode_number+(ep.episode_title?" — "+ep.episode_title:"");
  video.hidden=false;video.src=ep.watch_url;video.load();
