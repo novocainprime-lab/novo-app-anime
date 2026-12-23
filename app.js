@@ -182,8 +182,8 @@ async function loadDetailEpisodes(animeId){
    if(isAdmin){const remove=document.createElement("button");remove.type="button";remove.textContent="Remove";remove.addEventListener("click",async()=>{if(!confirm("Remove this episode record?"))return;remove.disabled=true;const {error:removeError}=await supabaseClient.from("anime_episodes").delete().eq("id",ep.id);if(removeError){alert(removeError.message);remove.disabled=false;return}await loadDetailEpisodes(animeId)});row.append(remove)}
    list.append(row);
   }
-  $("#previousEpisodeButton")?.addEventListener("click",()=>{const ep=availableEpisodes[currentEpisodeIndex-1];if(ep)startEpisode(ep,animeId)});
-  $("#nextEpisodeButton")?.addEventListener("click",()=>{const ep=availableEpisodes[currentEpisodeIndex+1];if(ep)startEpisode(ep,animeId)});
+  if($("#previousEpisodeButton"))$("#previousEpisodeButton").onclick=()=>{const ep=availableEpisodes[currentEpisodeIndex-1];if(ep)startEpisode(ep,animeId)};
+  if($("#nextEpisodeButton"))$("#nextEpisodeButton").onclick=()=>{const ep=availableEpisodes[currentEpisodeIndex+1];if(ep)startEpisode(ep,animeId)};
   updateEpisodeControls();
   const requestedEpisode=Number(new URLSearchParams(location.search).get("episode"));if(requestedEpisode){const ep=(data||[]).find(item=>Number(item.id)===requestedEpisode);if(ep?.watch_url){const saved=progressByEpisode.get(requestedEpisode)||localProgress.get(requestedEpisode);startEpisode(ep,animeId,Number(saved?.position_seconds)||0)}}
   if(isAdmin)renderEpisodeAdmin(animeId,list.parentElement);
