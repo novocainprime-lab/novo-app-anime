@@ -125,3 +125,13 @@ img{max-width:100%}
 .source-youtube-player iframe{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#000}
 .source-disclaimer{margin:14px 0 0;font-size:10px}
 @media(max-width:600px){.source-provider{align-items:flex-start;flex-direction:column;gap:4px}.source-provider small{text-align:left}.source-video-choice img{width:100px;flex-basis:100px}}
+
+/* NOVOCAIN v17: Find Episodes YouTube playback */
+.source-open-youtube{display:inline-flex;margin-top:10px;color:#c5a4ff;font-size:12px;font-weight:700;text-decoration:none}
+.source-open-youtube:hover{text-decoration:underline}
+.source-video-results{grid-template-columns:minmax(0,1fr)}
+.source-video-choice{min-height:76px}
+.source-video-choice:focus-visible,.source-lookup-button:focus-visible{outline:2px solid #c5a4ff;outline-offset:3px}
+.source-youtube-player{width:100%}
+.source-youtube-player iframe{min-height:220px;max-height:70vh}
+@media(max-width:600px){.source-video-choice{align-items:flex-start}.source-video-choice img{width:104px;flex-basis:104px}.source-video-copy strong{font-size:12px}.source-youtube-player iframe{min-height:210px}}
