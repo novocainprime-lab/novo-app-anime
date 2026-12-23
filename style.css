@@ -26,3 +26,5 @@ body.dialog-open{overflow:hidden}
 
 /* Multi-page navigation and layout */
 .page-intro{padding:36px 0 20px}.page-intro h1{font:700 clamp(30px,4vw,44px)/1.1 'Space Grotesk',sans-serif}.anime-grid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}.save-title{border:0;background:transparent;color:var(--purple);cursor:pointer;font-size:11px}.hero-section{min-height:300px}.hero-art{background-position:center;background-size:cover}.footer{padding:30px 0;color:var(--muted)}.detail-art{height:230px;background-position:center;background-size:cover}.anime-dialog[hidden]{display:none}.anime-dialog{position:fixed;inset:0;z-index:99;background:#000b;display:grid;place-items:center;padding:20px}.anime-dialog-panel{max-width:620px;max-height:85vh;overflow:auto;background:var(--surface);padding:24px;border-radius:16px}
+
+.poster-fallback{min-height:100%;display:grid;place-items:center;padding:12px;text-align:center;color:var(--muted);font-size:11px;background:var(--surface-2);overflow-wrap:anywhere}.detail-poster+.detail-section{margin-top:16px}
