@@ -34,6 +34,7 @@ async function saveActiveEpisodeProgress(force=false,completed=false){
 }
 function startEpisode(ep,animeId,resumeAt=0){
  const video=$("#detailVideo");if(!video)return;
+ if(activeEpisode)saveActiveEpisodeProgress(true,false);
  activeEpisode={id:Number(ep.id),anime_id:Number(animeId),episode_number:Number(ep.episode_number)};
  $("#detailNowPlaying").textContent="Episode "+ep.episode_number+(ep.episode_title?" — "+ep.episode_title:"");
  video.hidden=false;video.src=ep.watch_url;video.load();
@@ -48,7 +49,7 @@ async function loadContinueWatching(){
  try{
   let rows=[],user=null;
   if(supabaseClient){const {data,error}=await supabaseClient.auth.getUser();if(error)throw error;user=data?.user||null}
-  if(user){const {data,error}=await supabaseClient.from(PROGRESS_TABLE).select("episode_id,anime_id,episode_number,position_seconds,duration_seconds,updated_at").eq("user_id",user.id).order("updated_at",{ascending:false}).limit(20);if(error)throw error;rows=data||[]}
+  if(user){const {data,error}=await supabaseClient.from(PROGRESS_TABLE).select("episode_id,anime_id,episode_number,position_seconds,duration_seconds,updated_at").eq("user_id",user.id).order("updated_at",{ascending:false}).limit(20);if(error)throw error;const remote=data||[],remoteIds=new Set(remote.map(row=>Number(row.episode_id)));rows=[...remote,...localEpisodeProgress().filter(row=>!remoteIds.has(Number(row.episode_id)))].sort((a,b)=>new Date(b.updated_at)-new Date(a.updated_at))}
   else rows=localEpisodeProgress().sort((a,b)=>new Date(b.updated_at)-new Date(a.updated_at));
   const unique=[],seen=new Set();for(const row of rows){const key=String(row.episode_id);if(!seen.has(key)){seen.add(key);unique.push(row)}}
   if(!unique.length){section.hidden=true;return}
