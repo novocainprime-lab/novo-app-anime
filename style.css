@@ -5,3 +5,17 @@
 @media(max-width:900px){.sidebar{width:210px}.main-content{margin-left:210px;padding:0 22px}.anime-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.hero-section{grid-template-columns:1fr;padding:30px;gap:20px}.hero-art{min-height:240px;border-radius:13px}.hero-image-shade{background:linear-gradient(0deg,rgba(12,8,18,.75),transparent 65%)}}
 @media(max-width:650px){.sidebar{display:none}.main-content{margin:0;padding:0 16px}.topbar{height:68px}.mobile-brand{display:flex;align-items:center;gap:8px;font:700 15px "Space Grotesk",sans-serif}.mobile-brand .brand-mark{width:29px;height:29px;font-size:17px}.breadcrumbs,.profile-chip span:not(.avatar),.profile-chip>svg,.icon-button{display:none}.topbar-actions{gap:9px}.search-box{width:min(47vw,240px);height:38px}.hero-section{margin:18px 0 38px;padding:26px 20px 0;gap:18px}.hero-copy h1{font-size:43px}.hero-copy>p{font-size:12px}.hero-meta{margin:19px 0;font-size:9px}.hero-art{min-height:205px;margin:0 -20px;border-radius:0}.section-heading{align-items:start}.section-heading h2{font-size:22px}.section-heading p{max-width:250px}.section-heading>.text-link{margin-top:15px}.anime-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 10px}.anime-card{flex-basis:135px}.movie-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.section-controls{align-self:end}.filter-pill{padding:6px 8px}.bottom-panels{grid-template-columns:1fr;margin:36px 0}.footer{flex-wrap:wrap}.footer>span{display:none}.footer>div{gap:11px}.footer>div a{font-size:9px}.carousel-arrow{display:none}}
 @media(max-width:380px){.anime-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero-copy h1{font-size:38px}.section-heading{gap:8px}}
+
+/* Anime details view */
+.anime-card{cursor:pointer}.anime-card:focus-visible{outline:2px solid var(--purple);outline-offset:4px;border-radius:12px}
+.anime-dialog[hidden]{display:none}.anime-dialog{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:22px;background:rgba(7,4,12,.78);backdrop-filter:blur(8px)}
+.anime-dialog-panel{position:relative;width:min(680px,100%);max-height:min(88vh,820px);overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+.dialog-close{position:absolute;top:14px;right:14px;z-index:3;width:38px;height:38px;display:grid;place-items:center;border:1px solid #ffffff35;border-radius:50%;background:#100b18c9;color:#fff;cursor:pointer}
+.dialog-close svg{width:18px}.detail-art{height:260px;background-position:center 28%;background-size:cover;background-color:var(--surface-3)}
+.detail-body{padding:25px 28px 30px}.detail-eyebrow{font-size:9px;font-weight:800;letter-spacing:.15em;color:var(--purple)}
+.detail-body h2{font:700 29px/1.15 "Space Grotesk",sans-serif;margin:9px 0 13px;color:var(--text)}
+.detail-meta,.detail-genres{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:15px}.detail-meta span,.detail-genres span{font-size:10px;color:var(--muted);background:var(--surface-2);border:1px solid var(--line);border-radius:7px;padding:6px 9px}
+.detail-meta .detail-score{color:var(--purple);display:flex;align-items:center;gap:5px}.detail-score svg{width:12px;fill:currentColor}
+.detail-genres span{color:var(--text)}.detail-description{font-size:13px;line-height:1.8;color:var(--muted);margin:0}
+body.dialog-open{overflow:hidden}
+@media(max-width:600px){.anime-dialog{padding:10px}.detail-art{height:190px}.detail-body{padding:20px}.detail-body h2{font-size:24px}}
