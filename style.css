@@ -80,3 +80,23 @@ img{max-width:100%}
  .mobile-bottom-nav a{font-size:8px}
 }
 @media(min-width:761px){.mobile-bottom-nav{display:none}}
+
+
+/* Account and episode surfaces */
+.account-panel{max-width:980px;margin:24px auto;padding:24px;background:var(--panel,#181222);border:1px solid var(--border,rgba(255,255,255,.1));border-radius:18px}
+.account-message{padding:12px 14px;margin-bottom:18px;border-radius:10px;background:rgba(168,121,245,.12);color:var(--text,#f7f3fc)}
+.account-forms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.account-form{display:flex;flex-direction:column;gap:10px;padding:20px;border:1px solid var(--border,rgba(255,255,255,.1));border-radius:14px}
+.account-form h2,.account-signed-in h2{margin:0 0 8px;font-family:'Space Grotesk',sans-serif}
+.account-form label{font-size:13px;color:var(--muted,#b9adc8)}
+.account-form input{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--border,rgba(255,255,255,.16));border-radius:9px;background:var(--surface,#21192d);color:var(--text,#fff);font:inherit}
+.account-form button,.account-signed-in button,.detail-episode button{min-height:42px;padding:10px 15px;border:0;border-radius:9px;background:#a879f5;color:#fff;font-weight:700;cursor:pointer}
+.account-form button:disabled,.account-signed-in button:disabled{opacity:.6;cursor:wait}
+.account-note{margin:18px 0 0;color:var(--muted,#b9adc8);font-size:13px}
+.account-signed-in{padding:20px;border:1px solid var(--border,rgba(255,255,255,.1));border-radius:14px}
+.account-signed-in p{color:var(--muted,#b9adc8)}
+.detail-episode-list{display:grid;gap:10px;margin-top:14px}
+.detail-episode{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:13px;border:1px solid rgba(255,255,255,.1);border-radius:11px;background:rgba(255,255,255,.025)}
+.detail-episode h3{flex:1;min-width:150px;margin:0;font-size:14px}
+.detail-episode a{color:#c5a4ff;font-weight:700;text-decoration:none;padding:9px 12px}
+@media(max-width:640px){.account-panel{padding:16px;margin:16px 0}.account-forms{grid-template-columns:1fr}.account-form{padding:16px}.detail-episode{align-items:stretch}.detail-episode h3{flex-basis:100%}}
