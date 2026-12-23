@@ -103,3 +103,25 @@ img{max-width:100%}
 
 /* Continue Watching */
 .continue-watching-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(245px,1fr));gap:14px}.continue-card{display:flex;align-items:center;gap:13px;min-width:0;padding:11px;border:1px solid var(--line);border-radius:13px;background:var(--surface);color:var(--text);text-decoration:none}.continue-card img{width:66px;height:91px;flex:0 0 66px;object-fit:cover;border-radius:8px;background:var(--surface-2)}.continue-card-copy{display:grid;gap:6px;min-width:0;flex:1}.continue-card-copy strong{font-size:12px;line-height:1.4;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.continue-card-copy>span:not(.continue-progress){font-size:10px;color:var(--muted)}.continue-progress{height:5px;overflow:hidden;border-radius:9px;background:var(--surface-3)}.continue-progress i{display:block;height:100%;border-radius:inherit;background:var(--purple)}.continue-card-copy small{font-size:10px;color:var(--purple);font-weight:700}@media(max-width:600px){.continue-watching-grid{grid-template-columns:1fr 1fr;gap:9px}.continue-card{align-items:flex-start;gap:8px;padding:8px}.continue-card img{width:48px;height:68px;flex-basis:48px}.continue-card-copy strong{font-size:10px}}
+
+
+/* Legal source discovery and YouTube player */
+.source-lookup-button{min-height:44px;padding:11px 16px;border:0;border-radius:9px;background:#a879f5;color:#fff;font-weight:800;cursor:pointer}
+.source-lookup-button:disabled{opacity:.6;cursor:wait}
+.source-status,.source-empty,.source-disclaimer,.source-match{font-size:12px;color:var(--muted);line-height:1.65}
+.source-results,.source-video-results{display:grid;gap:9px;margin-top:14px}
+.source-results h3,.source-video-results h3{grid-column:1/-1;margin:5px 0;font:600 15px "Space Grotesk",sans-serif}
+.source-provider{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);text-decoration:none}
+.source-provider strong{font-size:12px;color:var(--text)}
+.source-provider small{font-size:10px;color:var(--muted);text-align:right}
+.source-match{margin:12px 0 0}
+.source-video-choice{display:flex;align-items:center;gap:12px;width:100%;min-width:0;padding:9px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--text);text-align:left;cursor:pointer}
+.source-video-choice img{width:112px;aspect-ratio:16/9;object-fit:cover;border-radius:6px;background:var(--surface-3);flex:0 0 112px}
+.source-video-copy{display:grid;gap:5px;min-width:0}
+.source-video-copy strong{font-size:11px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.source-video-copy small{font-size:10px;color:var(--muted)}
+.source-youtube-player{margin-top:14px}
+.source-youtube-player:empty{display:none}
+.source-youtube-player iframe{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#000}
+.source-disclaimer{margin:14px 0 0;font-size:10px}
+@media(max-width:600px){.source-provider{align-items:flex-start;flex-direction:column;gap:4px}.source-provider small{text-align:left}.source-video-choice img{width:100px;flex-basis:100px}}
