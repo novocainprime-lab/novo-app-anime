@@ -10,7 +10,7 @@ const TMDB_API_KEY = "5af5ae6da10c3cff535fe12354b16cb8";
 const ANILIST_API = "https://graphql.anilist.co";
 const TMDB_API = "https://api.themoviedb.org/3";
 const TMDB_IMAGE = "https://image.tmdb.org/t/p/w500";
-const state = { all: [], movies: [], search: "", filter: "all" };
+const state = { all: [], homeAll: [], movies: [], search: "", filter: "all" };
 
 const $ = (selector) => document.querySelector(selector);
 const escapeHTML = (value = "") => String(value).replace(/[&<>"']/g, (char) => ({
@@ -161,7 +161,8 @@ async function loadHome() {
       getTMDB({ type: "movie" }).catch(error => { console.warn(error); return []; }),
       getTMDB({ type: "tv" }).catch(error => { console.warn(error); return []; })
     ]);
-    state.all = [...popular, ...tmdbSeries];
+    state.homeAll = [...popular, ...tmdbSeries, ...tmdbMovies];
+    state.all = state.homeAll;
     state.movies = [...tmdbMovies].sort((a, b) => b.score - a.score);
     renderHero(popular[0]);
     renderTopRated(topRated);
@@ -179,7 +180,8 @@ async function loadHome() {
 async function searchAnime(term) {
   state.search = term.trim();
   if (!state.search) {
-    renderDiscover(state.all);
+    state.all = state.homeAll;
+    renderDiscover(state.homeAll);
     return;
   }
   $("#discoverGrid").innerHTML = '<div class="loading-card">Searching anime databases...</div>';
