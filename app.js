@@ -264,6 +264,18 @@ async function searchAnime(term) {
 
 function initControls() {
   let searchTimer;
+  document.addEventListener("error", event => {
+    const image = event.target;
+    if (!image.matches || !image.matches(".poster-wrap img")) return;
+    image.hidden = true;
+    const wrap = image.closest(".poster-wrap");
+    if (wrap && !wrap.querySelector(".poster-fallback")) {
+      const fallback = document.createElement("div");
+      fallback.className = "poster-fallback";
+      fallback.textContent = image.alt.replace(/ poster$/i, "");
+      wrap.appendChild(fallback);
+    }
+  }, true);
   document.addEventListener("click", event => {
     const card = event.target.closest("[data-anime-id]");
     if (card) openAnimeDetails(state.catalog.get(card.dataset.animeId));
