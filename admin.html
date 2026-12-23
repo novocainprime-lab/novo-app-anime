@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#100b18"><title>Admin Control Centre | NOVOCAIN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css?v=novocain-v20"><script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script defer src="./app.js?v=novocain-v20"></script></head>
+<body class="admin-body">
+<aside class="sidebar"><div class="brand"><a href="./index.html" style="color:white;text-decoration:none">N NOVO<span style="color:#a879f5">CAIN</span></a></div><nav class="side-nav"><a href="./index.html">Home</a><a href="./discover.html">Discover</a><a href="./top-rated.html">Top rated</a><a href="./movies.html">Movies</a><a href="./my-list.html">My list</a><a href="./history.html">History</a><a href="./account.html">Account</a><a class="active" href="./admin.html">Admin panel</a></nav></aside>
+<main class="main-content admin-main" id="adminPanel">
+ <header class="topbar"><strong>Admin Control Centre</strong><a href="./index.html">← View website</a></header>
+ <section class="page-intro admin-intro"><span class="section-kicker">NOVOCAIN MANAGEMENT</span><h1>Control Centre</h1><p>Manage episodes and featured anime from one place.</p></section>
+ <div id="adminAccessGate" class="admin-access-gate" role="status" aria-live="polite">Checking administrator access…</div>
+ <div id="adminWorkspace" hidden>
+  <div class="admin-welcome"><div><span class="admin-overline">SIGNED IN AS</span><strong id="adminSignedInAs">Administrator</strong></div><a href="./account.html">Account settings</a></div>
+  <div class="admin-stat-grid"><article class="admin-stat-card"><span>Episode records</span><strong id="adminEpisodeCount">—</strong><small>Playable sources registered</small></article><article class="admin-stat-card"><span>Featured anime</span><strong id="adminPinnedCount">—</strong><small>Titles pinned to NOVOCAIN</small></article><article class="admin-stat-card"><span>Platform status</span><strong>Online</strong><small>Connected to Supabase</small></article></div>
+  <p id="adminDashboardStatus" class="admin-status" role="status"></p>
+  <nav class="admin-tabs" id="adminTabNav" aria-label="Admin sections"><button type="button" class="active" data-admin-tab="overview">Overview</button><button type="button" data-admin-tab="episodes">Episodes</button><button type="button" data-admin-tab="featured">Featured anime</button></nav>
+  <section data-admin-view="overview" class="admin-view">
+   <div class="admin-section-heading"><div><h2>Recent episode activity</h2><p>Latest episode records added to your catalogue.</p></div><button type="button" data-admin-tab="episodes" onclick="document.querySelector('[data-admin-tab=episodes]').click()">Manage episodes</button></div>
+   <div class="admin-recent-list" id="adminRecentEpisodes">Loading recent activity…</div>
+   <div class="admin-note"><strong>Content responsibility</strong><p>Only add video sources you have permission to distribute or embed. YouTube search matches are not proof of licensing or full-episode availability.</p></div>
+  </section>
+  <section data-admin-view="episodes" class="admin-view" hidden>
+   <div class="admin-section-heading"><div><h2>Episode library</h2><p>Add, edit or remove watch sources. Use the AniList anime ID to link episodes.</p></div></div>
+   <form id="adminEpisodeForm" class="admin-form">
+    <h3 id="adminEpisodeFormHeading">Add an episode</h3><input type="hidden" id="adminEpisodeId">
+    <div class="admin-form-grid"><label>AniList anime ID<input id="adminAnimeId" type="number" min="1" step="1" required placeholder="e.g. 21"></label><label>Episode number<input id="adminEpisodeNumber" type="number" min="1" step="1" required placeholder="1"></label><label class="wide">Episode title (optional)<input id="adminEpisodeTitle" type="text" maxlength="160" placeholder="Episode title"></label><label class="wide">Watch URL (HTTPS)<input id="adminWatchUrl" type="url" placeholder="https://…"></label><label class="wide">Download URL (optional)<input id="adminDownloadUrl" type="url" placeholder="https://…"></label></div>
+    <div class="admin-form-actions"><button id="adminEpisodeSubmit" type="submit">Add episode</button><button id="adminEpisodeCancel" type="button" class="secondary" hidden>Cancel edit</button></div><p id="adminEpisodeStatus" class="admin-status" role="status" aria-live="polite"></p>
+   </form>
+   <div class="admin-list-toolbar"><h3>Existing episodes</h3><input id="adminEpisodeSearch" type="search" placeholder="Filter episodes…"></div><div id="adminEpisodeRows" class="admin-episode-rows">Open this tab to load episodes.</div>
+  </section>
+  <section data-admin-view="featured" class="admin-view" hidden>
+   <div class="admin-section-heading"><div><h2>Featured anime</h2><p>Search AniList and pin titles to your featured collection.</p></div></div>
+   <label class="admin-search-label">Find anime<input id="adminAnimeSearch" type="search" placeholder="Type an anime title…"></label><div id="adminAnimeResults" class="admin-search-results"></div>
+   <h3 class="admin-subheading">Currently featured</h3><div id="adminPinnedRows" class="admin-pin-rows">Open this tab to load featured titles.</div>
+  </section>
+ </div>
+ <footer class="footer">NOVOCAIN · Admin Control Centre</footer>
+</main>
+<script>if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});</script>
+<nav class="mobile-bottom-nav" aria-label="Mobile navigation"><a href="./index.html"><span>Home</span></a><a href="./discover.html"><span>Discover</span></a><a href="./my-list.html"><span>My list</span></a><a href="./account.html"><span>Account</span></a></nav>
+</body></html>
