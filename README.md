@@ -1,19 +1,46 @@
 # NOVOCAIN V2
 
-A modern anime discovery homepage built with a responsive interface and a purple-first visual identity.
+A responsive anime discovery and viewing interface built around AniList metadata and Supabase account/episode services.
 
-## Homepage features
-- Anime discovery and artwork from AniList and TMDB.
-- A top-rated anime carousel powered by AniList community scores.
-- Popular anime catalogue, anime movie recommendations and cross-source search.
-- Dark purple/black theme and light white/purple theme.
-- Responsive navigation and page-section links.
-- Lucide iconography and an updated app-shell service worker.
+## Current features
+- Popular, top-rated, discover, anime movie, My List, and History pages.
+- Anime artwork, descriptions, genres, scores, studios, and episode counts from AniList.
+- Dedicated anime detail pages.
+- Local-device My List and History storage.
+- Supabase email/password registration, sign-in, session restoration, and sign-out.
+- Episode records loaded from the `anime_episodes` table.
+- Built-in HTML5 player for HTTPS episode sources and separate download links.
+- Admin-only episode publishing and removal controls, gated by the `is_novocain_admin` RPC.
+- Responsive mobile navigation, account forms, and episode controls.
+- Dark purple/black visual theme and the existing light-theme foundation.
 
-## Configuration
-- Supabase project URL and publishable client key are retained in `app.js` for the next authentication and account integration phase.
-- AniList GraphQL is used for anime catalogue and score data.
-- TMDB is used for supplementary animation/movie artwork and search. Restrict the public API key to the deployed website origins in the TMDB dashboard.
+## Supabase configuration
+The browser client uses the project URL and publishable key in `app.js`. The Supabase JS v2 browser library is loaded from jsDelivr.
 
-## Notes
-The homepage currently provides discovery and navigation foundations. Account pages, saved lists, playback and downloads will be integrated in later build stages. No favicon has been added yet, as requested.
+The project expects:
+- Supabase Auth with email/password enabled.
+- An `anime_episodes` table with the fields used by the original NOVOCAIN schema: `id`, `anime_id`, `source`, `tmdb_id`, `media_type`, `episode_number`, `episode_title`, `watch_url`, and `download_url`.
+- An `is_novocain_admin` RPC that returns a boolean for the signed-in user.
+- Row Level Security policies that permit public/appropriate episode reads and restrict episode inserts/deletes to administrators.
+
+**Important:** the frontend checks the admin RPC before showing management controls, but Supabase RLS must independently enforce authorization. Do not rely on frontend checks as database security. Confirm the deployed project's RLS policies and Auth email-confirmation settings in Supabase.
+
+## Data and playback notes
+- My List and History are currently stored in the browser's local storage; cross-device cloud sync is not implemented yet.
+- Episode URLs are never guessed. Only URLs already stored in `anime_episodes` are displayed, and the player accepts HTTPS URLs.
+- Browser playback depends on the remote host allowing direct media playback and CORS/range requests. Some streaming pages are not direct video files and will not play in the HTML5 player.
+- Admin episode writes depend on the deployed database schema and RLS policies.
+
+## External services
+- AniList GraphQL provides catalogue and anime metadata.
+- Supabase provides authentication and episode records.
+- TMDB integration from the earlier app is not currently part of the rebuilt catalogue flow.
+
+## Deployment checks
+1. Deploy the repository to your static host.
+2. Confirm the Supabase Auth redirect/site URL settings include the deployed domain.
+3. Confirm the `anime_episodes` table and RLS policies.
+4. Test account registration, sign-in, sign-out, episode loading, and admin writes using real project accounts.
+5. Test on a mobile browser after deployment.
+
+No favicon has been added yet.
