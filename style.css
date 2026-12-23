@@ -248,3 +248,20 @@ img{max-width:100%}
 .admin-pin-row{justify-content:flex-start}.admin-pin-row img{width:34px;height:46px;object-fit:cover;border-radius:5px}.admin-pin-row strong{flex:1}
 @media(max-width:760px){.admin-main{padding-bottom:88px}.admin-stat-grid{grid-template-columns:1fr 1fr}.admin-stat-card:last-child{grid-column:1/-1}.admin-section-heading{align-items:flex-start;flex-direction:column}.admin-section-heading>button{width:100%}.admin-list-toolbar{align-items:stretch;flex-direction:column}.admin-list-toolbar input{max-width:none}.admin-welcome{align-items:flex-start;flex-direction:column}.admin-episode-row{align-items:flex-start}.admin-row-actions{flex-direction:column}.admin-row-actions button{min-width:62px}}
 @media(max-width:420px){.admin-stat-grid{grid-template-columns:1fr 1fr;gap:8px}.admin-stat-card{padding:12px}.admin-stat-card strong{font-size:23px}.admin-form-grid{grid-template-columns:1fr}.admin-form-grid .wide{grid-column:auto}.admin-pin-row{gap:8px}}
+
+/* Automatic episode generator */
+.episode-generator-panel{border-color:rgba(168,121,245,.34);background:linear-gradient(145deg,rgba(168,121,245,.09),rgba(24,18,34,.96) 48%)}
+.episode-generator-intro h2{margin:5px 0 8px}
+.generated-episode-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin-top:14px}
+.generated-episode-card{min-width:0;padding:13px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.025)}
+.generated-episode-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.generated-episode-heading strong{font:600 14px "Space Grotesk",sans-serif}
+.generated-episode-heading span{font-size:9px;letter-spacing:.08em;color:var(--muted)}
+.generated-source-button{width:100%;min-height:38px;padding:8px 12px;font-size:12px}
+.generated-episode-results{display:grid;gap:8px;margin-top:9px}
+.generated-episode-results:empty{display:none}
+.generated-episode-results .source-video-choice{padding:7px}
+.generated-episode-results .source-video-choice img{width:86px;flex-basis:86px}
+.generated-episode-results .source-video-choice strong{font-size:12px}
+.generated-episode-results .source-video-choice small{font-size:10px}
+@media(max-width:620px){.generated-episode-list{grid-template-columns:1fr}.generated-episode-card{padding:12px}.generated-episode-heading span{font-size:8px}}
