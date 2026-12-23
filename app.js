@@ -111,6 +111,7 @@ async function loadGrid(){const grid=$("#pageAnimeGrid");if(!grid)return;const p
 function renderSourceLookup(anime){
  const panel=$("#animeSourcePanel"),button=$("#sourceLookupButton"),status=$("#sourceLookupStatus"),providers=$("#sourceProviderResults"),videos=$("#sourceYoutubeResults"),player=$("#sourceYoutubePlayer");
  if(!panel||!button)return;
+ if(!supabaseClient){button.disabled=true;status.textContent="Source lookup is unavailable because the connection could not be initialized.";return}
  button.addEventListener("click",async()=>{
   button.disabled=true;status.textContent="Searching legal viewing options and YouTube…";providers.replaceChildren();videos.replaceChildren();player.replaceChildren();
   try{
