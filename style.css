@@ -211,3 +211,40 @@ img{max-width:100%}
 .watch-footer{padding:28px 0 8px;color:#8f829f;font-size:11px}
 @media(max-width:700px){.watch-shell{padding:14px 12px 26px}.watch-nav{margin-bottom:22px}.watch-player-panel{padding:8px;border-radius:12px}.watch-player-frame{border-radius:8px}.watch-lower{grid-template-columns:1fr}.watch-anime-card{align-items:center}.watch-episode-list{grid-template-columns:repeat(2,minmax(0,1fr));max-height:320px}.watch-controls{display:grid;grid-template-columns:1fr 1fr}.watch-controls span{grid-column:1/-1;grid-row:1}.watch-controls button{width:100%;padding:9px 7px;font-size:11px}}
 @media(max-width:360px){.watch-episode-list{grid-template-columns:1fr}.watch-nav a{font-size:11px}}
+
+/* NOVOCAIN v20 Admin Control Centre */
+.admin-body{min-height:100vh;background:#0c0912;color:#f6f1fb}
+.admin-main{max-width:1500px}.admin-intro{margin-bottom:22px}
+.admin-access-gate{max-width:720px;padding:22px;border:1px solid #a879f555;border-radius:14px;background:#21182d;color:#e8d9fa;line-height:1.6}
+.admin-access-gate a{color:#c9a7ff;font-weight:700}
+.admin-welcome{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 18px;padding:14px 17px;border:1px solid #ffffff18;border-radius:12px;background:#17111f}
+.admin-welcome div{display:grid;gap:4px}.admin-overline{font-size:9px;letter-spacing:1.6px;color:#a98dbf}.admin-welcome strong{font-size:13px}.admin-welcome>a,.admin-main .topbar>a{color:#cdb5fa;text-decoration:none;font-size:12px;font-weight:700}
+.admin-stat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.admin-stat-card{display:grid;gap:6px;padding:17px;border:1px solid #ffffff18;border-radius:13px;background:#17111f}
+.admin-stat-card span{font-size:11px;color:#b9adc8}.admin-stat-card strong{font:700 28px 'Space Grotesk',sans-serif}.admin-stat-card small{font-size:10px;color:#8f829f}
+.admin-status{min-height:18px;color:#c9a7ff;font-size:11px}
+.admin-tabs{display:flex;gap:7px;overflow:auto;padding:5px 0 14px;border-bottom:1px solid #ffffff16;margin:10px 0 20px}
+.admin-tabs button,.admin-section-heading>button{flex:0 0 auto;padding:10px 15px;border:1px solid #ffffff20;border-radius:9px;background:#1b1425;color:#d8cce6;font-size:12px;font-weight:700;cursor:pointer}
+.admin-tabs button.active{background:#58358a;border-color:#a879f5;color:#fff}
+.admin-view{padding-bottom:24px}.admin-section-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 16px}
+.admin-section-heading h2{margin:0 0 5px;font:600 21px 'Space Grotesk',sans-serif}.admin-section-heading p{margin:0;color:#a99bb8;font-size:11px}
+.admin-recent-list,.admin-episode-rows,.admin-pin-rows{display:grid;gap:8px}
+.admin-recent-row,.admin-episode-row,.admin-pin-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid #ffffff15;border-radius:10px;background:#17111f}
+.admin-recent-row{align-items:flex-start;flex-direction:column;gap:4px}.admin-recent-row strong,.admin-episode-info strong,.admin-pin-row strong{font-size:12px}.admin-recent-row span,.admin-episode-info span{font-size:10px;color:#a99bb8}
+.admin-note{margin-top:18px;padding:15px;border-left:3px solid #8b5cc5;background:#17111f}.admin-note strong{font-size:12px}.admin-note p{margin:6px 0 0;color:#a99bb8;font-size:11px;line-height:1.6}
+.admin-form{padding:18px;border:1px solid #ffffff18;border-radius:13px;background:#17111f;margin-bottom:22px}
+.admin-form h3,.admin-list-toolbar h3,.admin-subheading{margin:0 0 14px;font:600 16px 'Space Grotesk',sans-serif}
+.admin-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.admin-form-grid label,.admin-search-label{display:grid;gap:6px;color:#cfc2dd;font-size:11px;font-weight:600}
+.admin-form-grid .wide{grid-column:1/-1}
+.admin-form input,.admin-search-label input,.admin-list-toolbar input{width:100%;min-width:0;min-height:42px;padding:10px 12px;border:1px solid #ffffff22;border-radius:8px;background:#0f0b16;color:#fff;font:12px 'DM Sans',sans-serif}
+.admin-form-actions{display:flex;gap:8px;margin-top:14px}.admin-form-actions button{min-height:40px;padding:9px 15px;border:0;border-radius:8px;background:#7545b0;color:#fff;font-weight:700;cursor:pointer}.admin-form-actions .secondary{background:#2a2037;border:1px solid #ffffff22}
+.admin-list-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:10px 0 12px}.admin-list-toolbar h3{margin:0}.admin-list-toolbar input{max-width:260px}
+.admin-episode-info{display:grid;gap:4px;min-width:0}.admin-episode-info small{max-width:48vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#85788f;font-size:9px}
+.admin-row-actions{display:flex;gap:6px;flex:0 0 auto}.admin-row-actions button,.admin-pin-row button{padding:8px 10px;border:1px solid #ffffff20;border-radius:7px;background:#2b2038;color:#fff;font-size:10px;font-weight:700;cursor:pointer}
+.admin-row-actions .danger,.admin-pin-row .danger{border-color:#9a475355;background:#46212c;color:#ffd9df}
+.admin-search-label{max-width:560px}.admin-search-results{display:grid;gap:7px;max-width:700px;margin:10px 0 20px}
+.admin-search-result{display:flex;align-items:center;gap:10px;padding:8px;border:1px solid #ffffff18;border-radius:9px;background:#17111f;color:#fff;text-align:left;cursor:pointer}.admin-search-result img{width:34px;height:46px;object-fit:cover;border-radius:5px}.admin-search-result span{font-size:11px}
+.admin-pin-row{justify-content:flex-start}.admin-pin-row img{width:34px;height:46px;object-fit:cover;border-radius:5px}.admin-pin-row strong{flex:1}
+@media(max-width:760px){.admin-main{padding-bottom:88px}.admin-stat-grid{grid-template-columns:1fr 1fr}.admin-stat-card:last-child{grid-column:1/-1}.admin-section-heading{align-items:flex-start;flex-direction:column}.admin-section-heading>button{width:100%}.admin-list-toolbar{align-items:stretch;flex-direction:column}.admin-list-toolbar input{max-width:none}.admin-welcome{align-items:flex-start;flex-direction:column}.admin-episode-row{align-items:flex-start}.admin-row-actions{flex-direction:column}.admin-row-actions button{min-width:62px}}
+@media(max-width:420px){.admin-stat-grid{grid-template-columns:1fr 1fr;gap:8px}.admin-stat-card{padding:12px}.admin-stat-card strong{font-size:23px}.admin-form-grid{grid-template-columns:1fr}.admin-form-grid .wide{grid-column:auto}.admin-pin-row{gap:8px}}
