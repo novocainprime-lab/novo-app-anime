@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#100b18">
+<title>NOVOCAIN Cinema</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css?v=novocain-v19"><script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script defer src="./app.js?v=novocain-v19"></script>
+</head>
+<body class="watch-body">
+<main class="watch-shell" id="watchPage">
+ <nav class="watch-nav"><a href="./index.html" class="watch-brand">N NOVO<span>CAIN</span></a><a id="watchBackLink" href="./discover.html">← Back to Discover</a></nav>
+ <section class="watch-heading"><div><span class="watch-kicker">NOVOCAIN CINEMA</span><h1 id="watchAnimeTitle">Loading anime…</h1><p id="watchNowPlaying">Choose an episode to begin.</p></div></section>
+ <section class="watch-player-panel">
+  <div class="watch-player-frame"><video id="watchVideo" controls playsinline preload="metadata"></video><div id="watchYoutubePanel" hidden><div id="watchYoutubePlayer"></div></div></div>
+  <div class="watch-controls"><button type="button" id="watchPreviousEpisodeButton" disabled>← Previous</button><span id="watchEpisodePosition">Choose an episode</span><button type="button" id="watchNextEpisodeButton" disabled>Next →</button></div>
+  <p id="watchStatus" class="watch-status" role="status" aria-live="polite">Preparing your player…</p>
+ </section>
+ <section class="watch-lower">
+  <aside class="watch-anime-card"><img id="watchAnimePoster" alt="Anime poster"><div><strong id="watchAnimeTitleAside">NOVOCAIN</strong><a id="watchDetailsLink" href="./discover.html">Anime details</a></div></aside>
+  <section class="watch-episodes-panel"><div class="watch-episodes-heading"><h2>Episodes</h2><span>Choose what to watch</span></div><div id="watchEpisodeList" class="watch-episode-list"><p>Loading episodes…</p></div></section>
+ </section>
+ <footer class="watch-footer">NOVOCAIN · Discover more. Watch what moves you.</footer>
+</main>
+<script>
+if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+document.addEventListener('DOMContentLoaded',()=>{const p=new URLSearchParams(location.search),id=p.get('animeId');if(id){document.querySelector('#watchBackLink').href='./anime.html?id='+encodeURIComponent(id);document.querySelector('#watchDetailsLink').href='./anime.html?id='+encodeURIComponent(id);}});
+</script>
+</body></html>
