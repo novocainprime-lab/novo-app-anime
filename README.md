@@ -6,10 +6,10 @@ A responsive anime discovery and viewing interface built around AniList metadata
 - Popular, top-rated, discover, anime movie, My List, and History pages.
 - Anime artwork, descriptions, genres, scores, studios, and episode counts from AniList.
 - Dedicated anime detail pages.
-- Local-device My List and History storage.
+- My List and History with per-account Supabase cloud sync and local-device fallback.
 - Supabase email/password registration, sign-in, session restoration, and sign-out.
 - Episode records loaded from the `anime_episodes` table.
-- Built-in HTML5 player for HTTPS episode sources and separate download links.
+- Built-in HTML5 player for HTTPS episode sources, separate download links, and saved episode resume positions.
 - Admin-only episode publishing and removal controls, gated by the `is_novocain_admin` RPC.
 - Responsive mobile navigation, account forms, and episode controls.
 - Dark purple/black visual theme and the existing light-theme foundation.
@@ -26,10 +26,12 @@ The project expects:
 **Important:** the frontend checks the admin RPC before showing management controls, but Supabase RLS must independently enforce authorization. Do not rely on frontend checks as database security. Confirm the deployed project's RLS policies and Auth email-confirmation settings in Supabase.
 
 ## Data and playback notes
-- My List and History are currently stored in the browser's local storage; cross-device cloud sync is not implemented yet.
+- My List and History sync to `user_anime_library` for signed-in users; local storage remains available as a fallback.
 - Episode URLs are never guessed. Only URLs already stored in `anime_episodes` are displayed, and the player accepts HTTPS URLs.
 - Browser playback depends on the remote host allowing direct media playback and CORS/range requests. Some streaming pages are not direct video files and will not play in the HTML5 player.
 - Admin episode writes depend on the deployed database schema and RLS policies.
+
+- Continue Watching stores episode position and duration in `user_episode_progress` for signed-in users, with local-device fallback for guests. The homepage links back to the exact episode and resumes at the saved position.
 
 ## External services
 - AniList GraphQL provides catalogue and anime metadata.
@@ -52,4 +54,4 @@ The frontend can merge the device-local `novo-list` and `novo-history` IDs with 
 
 Before enabling account sync, run `supabase/migrations/202612230001_user_anime_library.sql` in the Supabase Dashboard SQL Editor. It creates the table with a per-user primary key and Row Level Security policies so authenticated users can read, add, and remove only their own rows. Do not disable RLS. The frontend uses `user_id`, `anime_id`, `list_type`, and `created_at`.
 
-After applying the migration, sign in and open My List or History to merge existing device entries with the cloud library. Sync has not been verified against the live Supabase project yet.
+After applying the migration, sign in and open My List or History to merge existing device entries with the cloud library. The cloud library table has been applied to the connected Supabase project. Continue Watching uses `supabase/migrations/202612230002_user_episode_progress.sql`; the migration is applied to the connected project and enables per-user RLS for playback progress.
