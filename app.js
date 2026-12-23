@@ -243,4 +243,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initControls();
   drawIcons();
   loadHome();
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./sw.js").catch(error => console.warn("Service worker registration failed:", error));
+  }
 });
