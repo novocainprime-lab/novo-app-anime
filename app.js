@@ -38,7 +38,7 @@ function updateEpisodeControls(){
  if(next)next.disabled=currentEpisodeIndex<0||currentEpisodeIndex>=availableEpisodes.length-1;
  if(label)label.textContent=currentEpisodeIndex>=0?"Episode "+availableEpisodes[currentEpisodeIndex].episode_number+" of "+availableEpisodes.length:"Choose an episode";
 }
-function startEpisode(ep,animeId,resumeAt=0,skipSave=false){
+function startEpisode(ep,animeId,resumeAt=0,skipSave=false,autoplay=false){
  const video=$("#detailVideo");if(!video)return;
  if(activeEpisode&&!skipSave)saveActiveEpisodeProgress(true,false);
  currentEpisodeIndex=availableEpisodes.findIndex(item=>Number(item.id)===Number(ep.id));
@@ -47,13 +47,13 @@ function startEpisode(ep,animeId,resumeAt=0,skipSave=false){
  activeEpisode={id:Number(ep.id),anime_id:Number(animeId),episode_number:Number(ep.episode_number)};
  $("#detailNowPlaying").textContent="Episode "+ep.episode_number+(ep.episode_title?" — "+ep.episode_title:"");
  video.hidden=false;video.src=ep.watch_url;video.load();
- video.onloadedmetadata=()=>{if(resumeAt>0&&Number.isFinite(video.duration))video.currentTime=Math.min(resumeAt,Math.max(0,video.duration-1));};
+ video.onloadedmetadata=()=>{if(resumeAt>0&&Number.isFinite(video.duration))video.currentTime=Math.min(resumeAt,Math.max(0,video.duration-1));if(autoplay)video.play().catch(()=>{const label=$("#detailEpisodePosition");if(label)label.textContent="Next episode ready · press play";});};
  video.ontimeupdate=()=>saveActiveEpisodeProgress(false,false);
  video.onpause=()=>saveActiveEpisodeProgress(true,false);
  video.onended=()=>{
   saveActiveEpisodeProgress(true,true);
   const next=availableEpisodes[currentEpisodeIndex+1];
-  if(next)startEpisode(next,animeId,0,true);
+  if(next)startEpisode(next,animeId,0,true,true);
   else {const label=$("#detailEpisodePosition");if(label)label.textContent="You’re up to date";}
  };
  video.scrollIntoView({behavior:"smooth",block:"center"});
