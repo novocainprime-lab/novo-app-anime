@@ -10,7 +10,7 @@ const TMDB_API_KEY = "5af5ae6da10c3cff535fe12354b16cb8";
 const ANILIST_API = "https://graphql.anilist.co";
 const TMDB_API = "https://api.themoviedb.org/3";
 const TMDB_IMAGE = "https://image.tmdb.org/t/p/w500";
-const state = { all: [], homeAll: [], movies: [], search: "", filter: "all" };
+const state = { all: [], homeAll: [], movies: [], search: "", filter: "all", catalog: new Map() };
 
 const $ = (selector) => document.querySelector(selector);
 const escapeHTML = (value = "") => String(value).replace(/[&<>"']/g, (char) => ({
@@ -112,13 +112,51 @@ async function getTMDB({ search = "", type = "movie", page = 1 } = {}) {
 }
 
 function cardMarkup(anime, extraClass = "") {
+  state.catalog.set(anime.id, anime);
   const title = escapeHTML(anime.title);
   const score = anime.score ? `<span class="score-badge"><i data-lucide="star"></i>${Math.round(anime.score)}%</span>` : "";
   const meta = [anime.year, anime.format === "MOVIE" ? "Movie" : "Series"].filter(Boolean).join(" · ");
-  return `<article class="anime-card ${extraClass}" title="${title}">
+  return `<article class="anime-card ${extraClass}" title="${title}" data-anime-id="${escapeHTML(anime.id)}" tabindex="0" role="button" aria-label="View details for ${title}">
     <div class="poster-wrap"><img src="${escapeHTML(anime.image)}" alt="${title} poster" loading="lazy" referrerpolicy="no-referrer">${score}</div>
     <div class="card-info"><h3>${title}</h3><p>${escapeHTML(meta || "Anime")}</p></div>
   </article>`;
+}
+
+
+function openAnimeDetails(anime) {
+  if (!anime) return;
+  const modal = $("#animeDialog");
+  const content = $("#animeDialogContent");
+  if (!modal || !content) return;
+  const genres = (anime.genres || []).slice(0, 5);
+  const description = anime.description || "No synopsis is available for this title yet.";
+  const meta = [
+    anime.year ? String(anime.year) : "",
+    anime.format === "MOVIE" ? "Movie" : "Series",
+    anime.episodes ? `${anime.episodes} episodes` : ""
+  ].filter(Boolean);
+  content.innerHTML = `
+    <div class="detail-art" style="background-image:linear-gradient(0deg,rgba(12,8,18,.94),rgba(12,8,18,.08)),url('${escapeHTML(anime.banner || anime.image)}')"></div>
+    <div class="detail-body">
+      <div class="detail-eyebrow">${escapeHTML(anime.source || "Anime catalogue")} · TITLE DETAILS</div>
+      <h2 id="animeDialogTitle">${escapeHTML(anime.title)}</h2>
+      <div class="detail-meta">${meta.map(item => `<span>${escapeHTML(item)}</span>`).join("")}
+        ${anime.score ? `<span class="detail-score"><i data-lucide="star"></i> ${Math.round(anime.score)}% score</span>` : ""}
+      </div>
+      ${genres.length ? `<div class="detail-genres">${genres.map(genre => `<span>${escapeHTML(genre)}</span>`).join("")}</div>` : ""}
+      <p class="detail-description">${escapeHTML(description)}</p>
+    </div>`;
+  modal.hidden = false;
+  document.body.classList.add("dialog-open");
+  $("#animeDialogClose")?.focus();
+  drawIcons();
+}
+
+function closeAnimeDetails() {
+  const modal = $("#animeDialog");
+  if (!modal) return;
+  modal.hidden = true;
+  document.body.classList.remove("dialog-open");
 }
 
 function drawIcons() {
@@ -209,6 +247,19 @@ async function searchAnime(term) {
 
 function initControls() {
   let searchTimer;
+  document.addEventListener("click", event => {
+    const card = event.target.closest("[data-anime-id]");
+    if (card) openAnimeDetails(state.catalog.get(card.dataset.animeId));
+    if (event.target.closest("#animeDialogClose")) closeAnimeDetails();
+    if (event.target.id === "animeDialog") closeAnimeDetails();
+  });
+  document.addEventListener("keydown", event => {
+    const card = event.target.closest?.("[data-anime-id]");
+    if (card && (event.key === "Enter" || event.key === " ")) {
+      event.preventDefault(); openAnimeDetails(state.catalog.get(card.dataset.animeId));
+    }
+    if (event.key === "Escape") closeAnimeDetails();
+  });
   $("#searchInput")?.addEventListener("input", event => {
     window.clearTimeout(searchTimer);
     const term = event.target.value;
