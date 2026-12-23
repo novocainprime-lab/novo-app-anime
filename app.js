@@ -8,6 +8,28 @@ let timer,searchAbort;
 const ANILIST="https://graphql.anilist.co";
 function read(key){try{return JSON.parse(localStorage.getItem(key)||"[]")}catch{return []}}
 function save(key,values){localStorage.setItem(key,JSON.stringify(values))}
+const LIBRARY_TABLE="user_anime_library";
+async function syncLibrary(){
+ if(!supabaseClient)return false;
+ const {data:userData,error:userError}=await supabaseClient.auth.getUser();
+ if(userError)throw userError;
+ const user=userData?.user;if(!user)return false;
+ const localList=[...new Set(read("novo-list").map(Number).filter(id=>Number.isInteger(id)&&id>0))];
+ const localHistory=[...new Set(read("novo-history").map(Number).filter(id=>Number.isInteger(id)&&id>0))];
+ const {data:remote,error:readError}=await supabaseClient.from(LIBRARY_TABLE).select("anime_id,list_type,created_at").eq("user_id",user.id);
+ if(readError)throw readError;
+ const rows=remote||[],known=new Set(rows.map(row=>row.list_type+":"+row.anime_id));
+ const pending=[];
+ for(const id of localList)if(!known.has("list:"+id))pending.push({user_id:user.id,anime_id:id,list_type:"list"});
+ for(const id of localHistory)if(!known.has("history:"+id))pending.push({user_id:user.id,anime_id:id,list_type:"history"});
+ if(pending.length){const {error}=await supabaseClient.from(LIBRARY_TABLE).upsert(pending,{onConflict:"user_id,anime_id,list_type",ignoreDuplicates:true});if(error)throw error}
+ const {data:allRows,error:finalError}=await supabaseClient.from(LIBRARY_TABLE).select("anime_id,list_type,created_at").eq("user_id",user.id);
+ if(finalError)throw finalError;
+ const merge=(type,local,limit)=>{const remoteIds=(allRows||[]).filter(row=>row.list_type===type).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).map(row=>Number(row.anime_id)).filter(id=>Number.isInteger(id)&&id>0);return [...local,...remoteIds.filter(id=>!local.includes(id))].slice(0,limit)};
+ save("novo-list",merge("list",localList,500));
+ save("novo-history",merge("history",localHistory,100));
+ return true;
+}
 async function request(query,variables={},signal){
  const response=await fetch(ANILIST,{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({query,variables}),signal:signal||AbortSignal.timeout(15000)});
  if(!response.ok)throw new Error("Catalogue request failed ("+response.status+")");
@@ -27,7 +49,7 @@ async function loadHome(){const popularEl=$("#pageAnimeGrid"),topEl=$("#homeTopG
  const popularTask=catalogue().then(items=>{render(popularEl,items);if(hero&&items[0]){const a=items[0];if(a.banner)hero.style.backgroundImage='linear-gradient(90deg,#100b18,transparent),url("'+a.banner+'")';const caption=$("#heroCaption");if(caption)caption.textContent=a.title}}).catch(error=>{console.error(error);if(popularEl)popularEl.innerHTML='<p class="loading-card">Popular anime could not load. Check your connection and retry.</p>'});
  const topTask=catalogue({sort:"SCORE_DESC"}).then(items=>render(topEl,items.slice(0,12))).catch(error=>{console.error(error);if(topEl)topEl.innerHTML='<p class="loading-card">Top rated list is temporarily unavailable.</p>'});await Promise.allSettled([popularTask,topTask])}
 async function loadGrid(){const grid=$("#pageAnimeGrid");if(!grid)return;const page=grid.dataset.page||"discover";if(page==="account"){grid.innerHTML='<p class="loading-card">Manage your NOVOCAIN account above.</p>';return}
- if(page==="my-list"||page==="history"){const ids=read(page==="my-list"?"novo-list":"novo-history");if(!ids.length){grid.innerHTML='<p class="loading-card">Nothing here yet. Explore anime and save titles or mark them watched.</p>';return}try{const items=await catalogueByIds(ids);render(grid,items);if(!items.length)grid.innerHTML='<p class="loading-card">Your saved titles could not be found in the catalogue.</p>'}catch(error){console.error(error);grid.innerHTML='<p class="loading-card">Could not retrieve saved titles. Please retry.</p>'}return}
+ if(page==="my-list"||page==="history"){let syncWarning="";if(supabaseClient){try{await syncLibrary()}catch(error){console.warn("Cloud library sync unavailable; keeping this device's list",error);syncWarning='<p class="loading-card">Cloud sync is unavailable right now. Your saved titles on this device are still safe.</p>'}}const ids=read(page==="my-list"?"novo-list":"novo-history");if(!ids.length){grid.innerHTML=syncWarning+'<p class="loading-card">Nothing here yet. Explore anime and save titles or mark them watched.</p>';return}try{const items=await catalogueByIds(ids);render(grid,items);if(syncWarning)grid.insertAdjacentHTML("afterbegin",syncWarning);if(!items.length)grid.innerHTML=syncWarning+'<p class="loading-card">Your saved titles could not be found in the catalogue.</p>'}catch(error){console.error(error);grid.innerHTML=syncWarning+'<p class="loading-card">Could not retrieve saved titles. Please retry.</p>'}return}
  grid.innerHTML='<p class="loading-card">Loading anime…</p>';try{const items=await catalogue({sort:page==="top-rated"?"SCORE_DESC":"POPULARITY_DESC",format:page==="movies"?"MOVIE":null});render(grid,items)}catch(error){console.error(error);grid.innerHTML='<p class="loading-card">Anime catalogue is unavailable. Check your connection and retry.</p>'}}
 function safeHttps(value){try{const u=new URL(value);return u.protocol==="https:"?u.href:null}catch{return null}}
 async function loadDetailEpisodes(animeId){
@@ -75,7 +97,7 @@ async function loadAnimeDetail(){const root=$("#animeDetail");if(!root)return;co
  root.innerHTML='<div class="detail-state">Loading anime details…</div>';
  try{const data=await request(query,{id});const a=normalize(data.Media||{});rememberDetails([a]);renderDetail(a)}catch(error){console.error(error);root.innerHTML='<div class="detail-state detail-error">We could not load this anime. Please return to Discover and try again.</div>'}
 }
-document.addEventListener("click",event=>{const saveButton=event.target.closest("[data-save]");if(saveButton){event.stopPropagation();const ids=read("novo-list"),id=Number(saveButton.dataset.save);if(!ids.includes(id))ids.push(id);save("novo-list",ids);saveButton.textContent="✓ Saved to My List";return}const watched=event.target.closest("[data-mark]");if(watched){event.stopPropagation();const ids=read("novo-history"),id=Number(watched.dataset.mark);if(!ids.includes(id))ids.unshift(id);save("novo-history",ids.slice(0,100));watched.textContent="✓ Added to History";return}const cardEl=event.target.closest("[data-id]");if(cardEl)goToAnime(cardEl.dataset.id)});
+document.addEventListener("click",event=>{const saveButton=event.target.closest("[data-save]");if(saveButton){event.stopPropagation();const ids=read("novo-list"),id=Number(saveButton.dataset.save);if(!ids.includes(id))ids.push(id);save("novo-list",ids);saveButton.textContent="✓ Saved to My List";syncLibrary().catch(error=>console.warn("Could not sync My List yet",error));return}const watched=event.target.closest("[data-mark]");if(watched){event.stopPropagation();const ids=read("novo-history"),id=Number(watched.dataset.mark);if(!ids.includes(id))ids.unshift(id);save("novo-history",ids.slice(0,100));watched.textContent="✓ Added to History";syncLibrary().catch(error=>console.warn("Could not sync History yet",error));return}const cardEl=event.target.closest("[data-id]");if(cardEl)goToAnime(cardEl.dataset.id)});
 document.addEventListener("keydown",event=>{const cardEl=event.target.closest?.("[data-id]");if(cardEl&&(event.key==="Enter"||event.key===" ")){event.preventDefault();goToAnime(cardEl.dataset.id)}});
 document.addEventListener("error",event=>{if(event.target.matches?.(".poster-wrap img,.detail-poster")){const img=event.target;img.hidden=true;const fallback=document.createElement("div");fallback.className="poster-fallback";fallback.textContent=(img.alt||"Anime artwork").replace(/ poster$/,"")+" · artwork unavailable";img.parentElement.append(fallback)}},true);
 document.addEventListener("DOMContentLoaded",()=>{const search=$("#searchInput");search?.addEventListener("input",event=>{clearTimeout(timer);searchAbort?.abort();const value=event.target.value.trim();timer=setTimeout(async()=>{const grid=$("#pageAnimeGrid");if(!grid)return;grid.innerHTML='<p class="loading-card">Searching anime…</p>';searchAbort=new AbortController();try{const variables={search:value,sort:["POPULARITY_DESC"]};const data=await request(CARD_QUERY,variables,searchAbort.signal);render(grid,(data.Page?.media||[]).map(normalize))}catch(error){if(error.name!=="AbortError"){console.error(error);grid.innerHTML='<p class="loading-card">Search failed. Please try again.</p>'}}},350)});
