@@ -19,3 +19,7 @@
 .detail-genres span{color:var(--text)}.detail-description{font-size:13px;line-height:1.8;color:var(--muted);margin:0}
 body.dialog-open{overflow:hidden}
 @media(max-width:600px){.anime-dialog{padding:10px}.detail-art{height:190px}.detail-body{padding:20px}.detail-body h2{font-size:24px}}
+
+/* Image loading and resilient poster fallback */
+.poster-wrap{contain:paint}.poster-wrap img{background:var(--surface-2)}
+.poster-fallback{position:absolute;inset:0;display:grid;place-items:center;padding:14px;text-align:center;background:radial-gradient(circle at 50% 25%,#7046a355,transparent 55%),linear-gradient(145deg,var(--surface-3),var(--surface));color:var(--text);font:600 13px/1.4 "Space Grotesk",sans-serif}
