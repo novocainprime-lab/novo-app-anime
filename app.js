@@ -16,7 +16,7 @@ function localEpisodeProgress(){try{return JSON.parse(localStorage.getItem("novo
 function setLocalEpisodeProgress(rows){try{localStorage.setItem("novo-episode-progress",JSON.stringify(rows.slice(0,30)))}catch(error){console.warn("Local playback progress unavailable",error)}}
 function timeLabel(value){const seconds=Math.max(0,Math.floor(Number(value)||0));return Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0")}
 async function saveActiveEpisodeProgress(force=false,completed=false){
- const video=$("#detailVideo"),episode=activeEpisode;if(!video||!episode)return;
+ const video=$("#watchVideo")||$("#detailVideo"),episode=activeEpisode;if(!video||!episode)return;
  const now=Date.now();if(!force&&now-lastProgressSave<10000)return;lastProgressSave=now;
  const position=completed?0:Math.max(0,Number(video.currentTime)||0),duration=Number.isFinite(video.duration)?video.duration:null;
  const local=localEpisodeProgress().filter(item=>Number(item.episode_id)!==Number(episode.id));
@@ -33,28 +33,28 @@ async function saveActiveEpisodeProgress(force=false,completed=false){
  }catch(error){console.warn("Playback progress cloud sync failed; local progress is retained",error)}
 }
 function updateEpisodeControls(){
- const previous=$("#previousEpisodeButton"),next=$("#nextEpisodeButton"),label=$("#detailEpisodePosition");
+ const previous=$("#watchPreviousEpisodeButton")||$("#previousEpisodeButton"),next=$("#watchNextEpisodeButton")||$("#nextEpisodeButton"),label=$("#watchEpisodePosition")||$("#detailEpisodePosition");
  if(previous)previous.disabled=currentEpisodeIndex<=0;
  if(next)next.disabled=currentEpisodeIndex<0||currentEpisodeIndex>=availableEpisodes.length-1;
  if(label)label.textContent=currentEpisodeIndex>=0?"Episode "+availableEpisodes[currentEpisodeIndex].episode_number+" of "+availableEpisodes.length:"Choose an episode";
 }
 function startEpisode(ep,animeId,resumeAt=0,skipSave=false,autoplay=false){
- const video=$("#detailVideo");if(!video)return;
+ const video=$("#watchVideo")||$("#detailVideo");if(!video)return;
  if(activeEpisode&&!skipSave)saveActiveEpisodeProgress(true,false);
  currentEpisodeIndex=availableEpisodes.findIndex(item=>Number(item.id)===Number(ep.id));
  updateEpisodeControls();
  video.onpause=null;video.ontimeupdate=null;video.onended=null;video.onloadedmetadata=null;
  activeEpisode={id:Number(ep.id),anime_id:Number(animeId),episode_number:Number(ep.episode_number)};
- $("#detailNowPlaying").textContent="Episode "+ep.episode_number+(ep.episode_title?" — "+ep.episode_title:"");
+ const nowPlaying=$("#watchNowPlaying")||$("#detailNowPlaying");if(nowPlaying)nowPlaying.textContent="Episode "+ep.episode_number+(ep.episode_title?" — "+ep.episode_title:"");
  video.hidden=false;video.src=ep.watch_url;video.load();
- video.onloadedmetadata=()=>{if(resumeAt>0&&Number.isFinite(video.duration))video.currentTime=Math.min(resumeAt,Math.max(0,video.duration-1));if(autoplay)video.play().catch(()=>{const label=$("#detailEpisodePosition");if(label)label.textContent="Next episode ready · press play";});};
+ video.onloadedmetadata=()=>{if(resumeAt>0&&Number.isFinite(video.duration))video.currentTime=Math.min(resumeAt,Math.max(0,video.duration-1));if(autoplay)video.play().catch(()=>{const label=$("#watchEpisodePosition")||$("#detailEpisodePosition");if(label)label.textContent="Next episode ready · press play";});};
  video.ontimeupdate=()=>saveActiveEpisodeProgress(false,false);
  video.onpause=()=>saveActiveEpisodeProgress(true,false);
  video.onended=()=>{
   saveActiveEpisodeProgress(true,true);
   const next=availableEpisodes[currentEpisodeIndex+1];
   if(next)startEpisode(next,animeId,0,true,true);
-  else {const label=$("#detailEpisodePosition");if(label)label.textContent="You’re up to date";}
+  else {const label=$("#watchEpisodePosition")||$("#detailEpisodePosition");if(label)label.textContent="You’re up to date";}
  };
  video.scrollIntoView({behavior:"smooth",block:"center"});
 }
@@ -71,7 +71,7 @@ async function loadContinueWatching(){
   const titles=await catalogueByIds(ids),byId=new Map(titles.map(item=>[Number(item.id),item]));
   const cards=unique.filter(row=>byId.has(Number(row.anime_id))).slice(0,12).map(row=>{
    const anime=byId.get(Number(row.anime_id)),duration=Number(row.duration_seconds)||0,position=Number(row.position_seconds)||0,pct=duration>0?Math.min(100,Math.round(position/duration*100)):0;
-   const href="./anime.html?id="+encodeURIComponent(row.anime_id)+"&episode="+encodeURIComponent(row.episode_id);
+   const href="./watch.html?animeId="+encodeURIComponent(row.anime_id)+"&episode="+encodeURIComponent(row.episode_id);
    return '<a class="continue-card" href="'+href+'"><img src="'+esc(anime.image)+'" alt="'+esc(anime.title)+' poster" loading="lazy"><span class="continue-card-copy"><strong>'+esc(anime.title)+'</strong><span>Episode '+esc(row.episode_number)+'</span><span class="continue-progress"><i style="width:'+pct+'%"></i></span><small>Resume at '+timeLabel(position)+'</small></span></a>';
   });
   if(!cards.length){section.hidden=true;return}
@@ -140,9 +140,7 @@ function renderSourceLookup(anime){
      if(video.thumbnail){const img=document.createElement("img");img.src=video.thumbnail;img.alt="";img.loading="lazy";item.append(img)}
      const copy=document.createElement("span");copy.className="source-video-copy";const title=document.createElement("strong");title.textContent=video.title;const channel=document.createElement("small");channel.textContent="Channel: "+(video.channel||"Unknown")+" · YouTube";copy.append(title,channel);item.append(copy);
      item.addEventListener("click",()=>{
-      player.replaceChildren();const iframe=document.createElement("iframe");iframe.src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(video.id)+"?rel=0";iframe.title=video.title;iframe.loading="lazy";iframe.referrerPolicy="strict-origin-when-cross-origin";iframe.allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";iframe.allowFullscreen=true;
-      const open=document.createElement("a");open.href="https://www.youtube.com/watch?v="+encodeURIComponent(video.id);open.target="_blank";open.rel="noopener noreferrer";open.className="source-open-youtube";open.textContent="Open this video on YouTube";
-      player.append(iframe,open);player.scrollIntoView({behavior:"smooth",block:"center"});
+      player.replaceChildren();const iframe=document.createElement("iframe");location.href="./watch.html?animeId="+encodeURIComponent(anime.id)+"&youtube="+encodeURIComponent(video.id)+"&videoTitle="+encodeURIComponent(video.title);
      });videos.append(item);
     });
     status.textContent="Found "+yt.videos.length+" embeddable YouTube matches. Check each title and channel; search results are not verified episode or rights information.";
@@ -177,15 +175,12 @@ async function loadDetailEpisodes(animeId){
   for(const ep of data||[]){
    const row=document.createElement("article");row.className="detail-episode";
    const h=document.createElement("h3");h.textContent="Episode "+ep.episode_number+(ep.episode_title?" — "+ep.episode_title:"");row.append(h);
-   if(ep.watch_url){const u=safeHttps(ep.watch_url);if(u){const b=document.createElement("button");b.type="button";const saved=progressByEpisode.get(Number(ep.id))||localProgress.get(Number(ep.id));b.textContent=saved?.position_seconds>2?"▶ Resume · "+timeLabel(saved.position_seconds):"▶ Watch";b.addEventListener("click",()=>startEpisode({...ep,watch_url:u},animeId,Number(saved?.position_seconds)||0));row.append(b)}}
+   if(ep.watch_url){const u=safeHttps(ep.watch_url);if(u){const b=document.createElement("a");const saved=progressByEpisode.get(Number(ep.id))||localProgress.get(Number(ep.id));b.href="./watch.html?animeId="+encodeURIComponent(animeId)+"&episode="+encodeURIComponent(ep.id);b.textContent=saved?.position_seconds>2?"▶ Resume · "+timeLabel(saved.position_seconds):"▶ Watch";row.append(b)}}
    if(ep.download_url){const u=safeHttps(ep.download_url);if(u){const a=document.createElement("a");a.href=u;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Download";row.append(a)}}
    if(isAdmin){const remove=document.createElement("button");remove.type="button";remove.textContent="Remove";remove.addEventListener("click",async()=>{if(!confirm("Remove this episode record?"))return;remove.disabled=true;const {error:removeError}=await supabaseClient.from("anime_episodes").delete().eq("id",ep.id);if(removeError){alert(removeError.message);remove.disabled=false;return}await loadDetailEpisodes(animeId)});row.append(remove)}
    list.append(row);
   }
-  if($("#previousEpisodeButton"))$("#previousEpisodeButton").onclick=()=>{const ep=availableEpisodes[currentEpisodeIndex-1];if(ep)startEpisode(ep,animeId)};
-  if($("#nextEpisodeButton"))$("#nextEpisodeButton").onclick=()=>{const ep=availableEpisodes[currentEpisodeIndex+1];if(ep)startEpisode(ep,animeId)};
   updateEpisodeControls();
-  const requestedEpisode=Number(new URLSearchParams(location.search).get("episode"));if(requestedEpisode){const ep=(data||[]).find(item=>Number(item.id)===requestedEpisode);if(ep?.watch_url){const saved=progressByEpisode.get(requestedEpisode)||localProgress.get(requestedEpisode);startEpisode(ep,animeId,Number(saved?.position_seconds)||0)}}
   if(isAdmin)renderEpisodeAdmin(animeId,list.parentElement);
  }catch(error){console.error("Episode lookup failed:",error);list.textContent="Episodes could not be loaded. Please try again later."}
 }
@@ -202,6 +197,47 @@ function renderEpisodeAdmin(animeId,container){
  panel.append(heading,form,status);container.append(panel);
 }
 function safeHttps(value){try{const u=new URL(value);return u.protocol==="https:"?u.href:null}catch{return null}}
+
+async function loadWatchPage(){
+ const root=$("#watchPage");if(!root)return;
+ const params=new URLSearchParams(location.search),animeId=Number(params.get("animeId")),requestedEpisode=Number(params.get("episode")),youtubeId=params.get("youtube");
+ if(!Number.isInteger(animeId)||animeId<=0){root.innerHTML='<p class="detail-state detail-error">This watch link is invalid. Return to Discover and choose an anime.</p>';return}
+ const title=$("#watchAnimeTitle"),poster=$("#watchAnimePoster"),status=$("#watchStatus"),list=$("#watchEpisodeList");
+ try{
+  const [animeRows]=await Promise.all([catalogueByIds([animeId])]);
+  const anime=animeRows[0];if(!anime)throw new Error("Anime details could not be found.");
+  document.title="Watching "+anime.title+" | NOVOCAIN";title.textContent=anime.title;poster.src=anime.image;poster.alt=anime.title+" poster";
+  const {data:userData,error:userError}=await supabaseClient.auth.getUser();if(userError)throw userError;const user=userData?.user||null;
+  const [{data,error},{data:progressRows,error:progressError}]=await Promise.all([
+   supabaseClient.from("anime_episodes").select("id,episode_number,episode_title,watch_url,download_url").eq("source","AniList").eq("anime_id",animeId).order("episode_number",{ascending:true}),
+   user?supabaseClient.from(PROGRESS_TABLE).select("episode_id,position_seconds,duration_seconds").eq("user_id",user.id).eq("anime_id",animeId):Promise.resolve({data:[],error:null})
+  ]);
+  if(error)throw error;if(progressError)throw progressError;
+  availableEpisodes=(data||[]).filter(ep=>ep.watch_url&&safeHttps(ep.watch_url)).map(ep=>({...ep,watch_url:safeHttps(ep.watch_url)}));
+  const remote=new Map((progressRows||[]).map(row=>[Number(row.episode_id),row])),local=new Map(localEpisodeProgress().map(row=>[Number(row.episode_id),row]));
+  list.replaceChildren();
+  if(!availableEpisodes.length){list.innerHTML='<p class="detail-state">No playable episodes have been added for this title yet. Go back to anime details to find episodes or check again later.</p>'}
+  availableEpisodes.forEach(ep=>{
+   const saved=remote.get(Number(ep.id))||local.get(Number(ep.id)),item=document.createElement("button");
+   item.type="button";item.className="watch-episode-choice";item.textContent="Episode "+ep.episode_number+(ep.episode_title?" · "+ep.episode_title:"")+(saved?.position_seconds>2?" · Resume "+timeLabel(saved.position_seconds):"");
+   item.setAttribute("aria-current",String(Number(ep.id)===requestedEpisode));
+   item.addEventListener("click",()=>{const progress=remote.get(Number(ep.id))||local.get(Number(ep.id));startEpisode(ep,animeId,Number(progress?.position_seconds)||0)});
+   list.append(item);
+  });
+  const previous=$("#watchPreviousEpisodeButton"),next=$("#watchNextEpisodeButton");
+  if(previous)previous.onclick=()=>{const ep=availableEpisodes[currentEpisodeIndex-1];if(ep)startEpisode(ep,animeId)};
+  if(next)next.onclick=()=>{const ep=availableEpisodes[currentEpisodeIndex+1];if(ep)startEpisode(ep,animeId)};
+  updateEpisodeControls();
+  if(youtubeId){
+   const frame=document.createElement("iframe");frame.src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(youtubeId)+"?rel=0";frame.title=params.get("videoTitle")||"YouTube video";frame.allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";frame.allowFullscreen=true;frame.referrerPolicy="strict-origin-when-cross-origin";$("#watchYoutubePlayer").append(frame);$("#watchYoutubePanel").hidden=false;$("#watchNowPlaying").textContent=params.get("videoTitle")||"YouTube video";$("#watchVideo").hidden=true;
+  }else{
+   const requested=availableEpisodes.find(ep=>Number(ep.id)===requestedEpisode);
+   if(requested){const saved=remote.get(requestedEpisode)||local.get(requestedEpisode);startEpisode(requested,animeId,Number(saved?.position_seconds)||0)}
+   else if(availableEpisodes.length)status.textContent="Choose an episode to start watching.";
+  }
+ }catch(error){console.error("Watch page failed to load",error);status.textContent=error.message||"The player could not load. Please try again."}
+}
+
 async function initialiseAccount(){const message=$("#accountMessage"),login=$("#accountLoginForm"),signup=$("#accountSignupForm"),signout=$("#accountSignOut");if(!message)return;if(!supabaseClient){message.textContent="Account service is unavailable. Please refresh and try again.";return}const show=user=>{$("#accountForms").hidden=!!user;$("#accountSignedIn").hidden=!user;$("#accountEmail").textContent=user?.email||""};try{const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;show(data.session?.user||null)}catch(error){message.textContent=error.message}supabaseClient.auth.onAuthStateChange((_event,session)=>show(session?.user||null));signup?.addEventListener("submit",async e=>{e.preventDefault();const name=$("#signupName").value.trim(),email=$("#signupEmail").value.trim(),password=$("#signupPassword").value,confirm=$("#signupConfirm").value;if(password.length<8){message.textContent="Use a password with at least 8 characters.";return}if(password!==confirm){message.textContent="Your passwords do not match.";return}const button=signup.querySelector('button[type="submit"]');button.disabled=true;message.textContent="Creating your account…";try{const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{username:name}}});if(error)throw error;message.textContent=data.session?"Your account is ready.":"Account created. Check your email for the confirmation link.";signup.reset()}catch(error){message.textContent=error.message}finally{button.disabled=false}});login?.addEventListener("submit",async e=>{e.preventDefault();const button=login.querySelector('button[type="submit"]');button.disabled=true;message.textContent="Signing in…";try{const {error}=await supabaseClient.auth.signInWithPassword({email:$("#loginEmail").value.trim(),password:$("#loginPassword").value});if(error)throw error;login.reset();message.textContent="You are signed in."}catch(error){message.textContent=error.message}finally{button.disabled=false}});signout?.addEventListener("click",async()=>{signout.disabled=true;try{const {error}=await supabaseClient.auth.signOut();if(error)throw error;message.textContent="You have signed out."}catch(error){message.textContent=error.message}finally{signout.disabled=false}})}
 async function loadAnimeDetail(){const root=$("#animeDetail");if(!root)return;const id=Number(new URLSearchParams(location.search).get("id"));if(!Number.isInteger(id)||id<=0){root.innerHTML='<div class="detail-state detail-error">This anime link is invalid. Return to Discover and choose a title.</div>';return}
  const query=`query($id:Int){Media(id:$id,type:ANIME){id title{english romaji native} coverImage{large extraLarge} bannerImage averageScore seasonYear format description(asHtml:false) genres episodes status studios(isMain:true){nodes{name}} externalLinks{site url}}}`;
@@ -214,5 +250,5 @@ document.addEventListener("click",event=>{const saveButton=event.target.closest(
 document.addEventListener("keydown",event=>{const cardEl=event.target.closest?.("[data-id]");if(cardEl&&(event.key==="Enter"||event.key===" ")){event.preventDefault();goToAnime(cardEl.dataset.id)}});
 document.addEventListener("error",event=>{if(event.target.matches?.(".poster-wrap img,.detail-poster")){const img=event.target;img.hidden=true;const fallback=document.createElement("div");fallback.className="poster-fallback";fallback.textContent=(img.alt||"Anime artwork").replace(/ poster$/,"")+" · artwork unavailable";img.parentElement.append(fallback)}},true);
 document.addEventListener("DOMContentLoaded",()=>{const search=$("#searchInput");search?.addEventListener("input",event=>{clearTimeout(timer);searchAbort?.abort();const value=event.target.value.trim();timer=setTimeout(async()=>{const grid=$("#pageAnimeGrid");if(!grid)return;grid.innerHTML='<p class="loading-card">Searching anime…</p>';searchAbort=new AbortController();try{const variables={search:value,sort:["POPULARITY_DESC"]};const data=await request(CARD_QUERY,variables,searchAbort.signal);render(grid,(data.Page?.media||[]).map(normalize))}catch(error){if(error.name!=="AbortError"){console.error(error);grid.innerHTML='<p class="loading-card">Search failed. Please try again.</p>'}}},350)});
- if($("#animeDetail"))loadAnimeDetail();else if($("#accountPanel"))initialiseAccount();else if($("#pageAnimeGrid")?.dataset.page==="home")loadHome();else loadGrid();
+ if($("#watchPage"))loadWatchPage();else if($("#animeDetail"))loadAnimeDetail();else if($("#accountPanel"))initialiseAccount();else if($("#pageAnimeGrid")?.dataset.page==="home")loadHome();else loadGrid();
 });
